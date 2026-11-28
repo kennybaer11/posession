@@ -87,5 +87,10 @@ timeout 5m .venv/bin/python advice.py || echo "!! advice.py exited $?"
 TELEGRAM_BOT_TOKEN="$(env_value TELEGRAM_BOT_TOKEN)"
 TELEGRAM_CHAT_ID="$(env_value TELEGRAM_CHAT_ID)"
 export TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID
+# A Chance or Fortuna tip on a price read hours ago is read again first (a
+# credit a game); notify.py only sends tips on prices read in the last hour.
+WEBSCRAPER_TOKEN="$(env_value WEBSCRAPER_TOKEN)"
+export WEBSCRAPER_TOKEN
+timeout 30m .venv/bin/python recheck.py || echo "!! recheck.py exited $?"
 timeout 5m .venv/bin/python notify.py || echo "!! notify.py exited $?"
 echo "== $(date '+%F %T') done"
