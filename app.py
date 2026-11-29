@@ -1405,7 +1405,14 @@ def admin_advice():
     rows = query("""
         SELECT a.*, t.name AS team, ht.abbr AS home_abbr, at_.abbr AS away_abbr,
                tm.possession AS actual, m.kickoff AS fixture_kickoff,
-               (m.kickoff <> a.kickoff) AS postponed, ml.url AS href
+               -- Postponed: the fixture moved after the advice was given, or it
+               -- is three days past kickoff with no result and still "PreMatch"
+               -- - a match taken off the calendar without a new date (Levante v
+               -- Athletic, 21 Oct 2026) never moves, it just never gets played.
+               (m.kickoff <> a.kickoff
+                OR (m.period = 'PreMatch' AND tm.possession IS NULL
+                    AND m.kickoff < now() - INTERVAL '3 days')) AS postponed,
+               ml.url AS href
         FROM pl_advice a
         JOIN pl_matches m ON m.match_id = a.match_id
         JOIN pl_teams t   ON t.team_id = a.team_id
