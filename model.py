@@ -316,7 +316,12 @@ def verdict(results):
 # the information slope b was LaLiga 1.05 (95% 0.48-1.62) and Bundesliga 0.62
 # (0.08-1.15). The Premier League stays at a quarter - its b was 0.55 with a
 # range still including 0 (-0.11-1.21). Re-check at ~300 lines.
-KELLY_FRACTION = {"PL": 0.25, "LaLiga": 1 / 3, "BL1": 1 / 3}
+# Raised to half Kelly in all three on 1 Dec 2026 (user's call, on 162 settled
+# bets at +7% flat / +11% at the advised stakes). The user set the risk: a drop
+# of about 5,000 CZK is acceptable at 100 CZK per tenth; replaying the record,
+# flat 1,000 CZK bets dipped 6,510 CZK, the advised stakes 1,336. The evidence
+# cap (EVIDENCE_LADDER) still applies on top.
+KELLY_FRACTION = {"PL": 0.5, "LaLiga": 0.5, "BL1": 0.5}
 DEFAULT_KELLY_FRACTION = 0.25
 
 
