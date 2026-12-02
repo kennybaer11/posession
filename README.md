@@ -268,9 +268,10 @@ GitHub Pages serves files; it runs no code, so it cannot check a password or
 accept an upload. A reachable admin needs a server process, which means
 deploying this app.
 
-`render.yaml` and `Procfile` are set up for that. The four secrets are marked
-`sync: false`, so the host prompts for them and stores them itself rather than
-them sitting in a public repo.
+The live instance runs on a WEDOS VPS (`deploy/`: systemd + gunicorn behind
+nginx), which also runs the scrapers and pulls new commits itself. Secrets live
+in the server's `.env`, never in this public repo. (Render was used until
+September 2026; its `render.yaml` and `Procfile` were removed in December.)
 
 Set `DEPLOYED=1` on the host. That turns on three things that matter only once
 the login is exposed to the internet and would break local development if
@@ -354,7 +355,7 @@ odds against the wrong fixture, and nothing afterwards would look broken.
 | `webscraper_io.py` | Imports finished webscraper.io jobs |
 | `odds_pipeline.py` | Runs both scrapes and imports the result |
 | `make_admin.py` | Generates the admin login for `.env` |
-| `render.yaml`, `Procfile` | Deployment config for a live instance |
+| `deploy/` | The WEDOS server: services, cron, nginx, run scripts |
 | `export_static.py` | Renders the UI to static HTML for GitHub Pages |
 | `templates/`, `static/` | Pages and stylesheet for the UI |
 | `.github/workflows/scrape.yml` | The hourly job |
