@@ -2063,7 +2063,8 @@ def _esport_matches(with_lines=False):
 BASKETBALL_MARKETS = ("total", "team_total")
 BASKETBALL_BOOKS = {"betano": "Betano", "chance": "Chance", "sazka": "SazkaBet", "fortuna": "Fortuna"}
 BASKETBALL_LEAGUES = {"nba": "NBA", "wnba": "WNBA", "ncaam": "NCAA", "ncaaw": "NCAA (W)",
-                      "euroleague": "EuroLeague", "eurocup": "EuroCup"}
+                      "euroleague": "EuroLeague", "eurocup": "EuroCup", "nbl": "NBL",
+                      "acb": "Liga Endesa", "lba": "Serie A"}
 
 
 @app.route("/basketball")
@@ -2155,7 +2156,7 @@ def _basketball_page(view):
                            void=void, withdrawn=withdrawn, totals=totals, verdict=call,
                            mine=mine, user=session.get("admin"),
                            books={**TENNIS_BOOKS, **BASKETBALL_BOOKS},
-                           leagues=[(k, BASKETBALL_LEAGUES[k]) for k in leagues],
+                           leagues=[(k, BASKETBALL_LEAGUES.get(k, k)) for k in leagues],
                            bookmakers=[(k, BASKETBALL_BOOKS.get(k, k)) for k in bks])
 
 
