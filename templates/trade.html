@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Trade") }} &middot; {{ site_name }}{% endblock %}
+{% block heading %}{{ _("Trade signals") }}{% endblock %}
+
+{# The trade project's scan (trade.scan), written every hour by its publish.py.
+   Admin only. Nothing here is recalculated: the page shows what the scanner saw. #}
+
+{% macro px(v) -%}
+  {%- if v is none -%}-{%- elif v >= 1000 -%}{{ '{:,.0f}'.format(v) }}{%- elif v >= 1 -%}{{ '%.2f'|format(v) }}{%- else -%}{{ '%.4f'|format(v) }}{%- endif -%}
+{%- endmacro %}
+
+{% macro biaschip(b) -%}
+  {%- if b == 'Long setup' -%}<span class="chip ok">{{ _("Long setup") }}</span>
+  {%- elif b == 'Short / avoid' -%}<span class="chip no">{{ _("Short / avoid") }}</span>
+  {%- else -%}<span class="chip">{{ _("Neutral") }}</span>{%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+
+<div class="leaguetabs">
+  {% for code, name in intervals.items() %}
+  <a href="{{ url_for('trade', tf=code) }}" class="{{ 'on' if tf == code }}">{{ _(name) }}</a>
+  {% endfor %}
+</div>
+
+{% if not ready %}
+<div class="empty">{{ _("No scan yet. The trade project's first run creates the tables and fills this page.") }}</div>
+{% else %}
+
+{% if open_trades %}
+<div class="panel">
+  <h2>{{ _("My open trades") }} <span class="sub">&mdash; {{ _("marked to the latest scanned price") }}</span></h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th class="l">{{ _("Ticker") }}</th><th class="l">{{ _("Side") }}</th><th>{{ _("Entry") }}</th><th>{{ _("Stop") }}</th>
+        <th>{{ _("Target") }}</th><th>{{ _("Now") }}</th><th>{{ _("P/L") }}</th><th>R</th><th class="l"></th></tr></thead>
+      <tbody>
+      {% for t in open_trades %}
+        <tr>
+          <td class="l"><strong>{{ t.name }}</strong></td>
+          <td class="l">{{ _("long") if t.side == 'long' else _("short") }}</td>
+          <td class="num">{{ px(t.entry) }}</td>
+          <td class="num muted">{{ px(t.stop) }}</td>
+          <td class="num muted">{{ px(t.target) }}</td>
+          <td class="num">{{ px(t.now) }}</td>
+          {% if t.now is not none %}
+          <td class="num {{ 'good' if t.pnl_now > 0 else ('bad' if t.pnl_now < 0 else '') }}">{{ '%+.2f'|format(t.pnl_now) }}</td>
+          <td class="num {{ 'good' if t.r_now > 0 else ('bad' if t.r_now < 0 else '') }}">{{ '%+.2f'|format(t.r_now) }}</td>
+          <td class="l">{% if t.hit_stop %}<span class="chip no">{{ _("through the stop") }}</span>{% elif t.hit_target %}<span class="chip ok">{{ _("target reached") }}</span>{% endif %}</td>
+          {% else %}<td class="num muted">-</td><td class="num muted">-</td><td class="l muted" style="font-size:12px">{{ _("not on the watchlist") }}</td>{% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="panel">
+  <h2>{{ _("Watchlist") }} <span class="sub">&mdash; {% if scanned %}{{ _("scanned") }} {{ scanned|ago }}{% else %}{{ _("not scanned yet") }}{% endif %}</span></h2>
+  {% if rows %}
+  <div class="tablewrap">
+    <table class="sortable">
+      <thead>
+        <tr><th class="l">{{ _("Ticker") }}</th><th class="l">{{ _("Bias") }}</th><th>{{ _("Score") }}</th><th>{{ _("Price") }}</th><th>{{ _("Change") }}</th>
+            <th class="l">{{ _("Trend") }}</th><th title="{{ _('14-period RSI: under 30 oversold, over 70 overbought') }}">RSI</th>
+            <th title="{{ _('Volume against its 20-bar average') }}">{{ _("Rel. vol") }}</th>
+            <th title="{{ _('Average true range: how far it typically moves in one bar') }}">ATR</th>
+            <th title="{{ _('Stop 1.5 ATR away, target 3 ATR away (2:1)') }}">{{ _("Stop / target") }}</th>
+            <th class="l" data-nosort>{{ _("Signals") }}</th><th class="l" data-nosort></th></tr>
+      </thead>
+      <tbody>
+      {% for r in rows %}
+        {% if r.error and r.price is none %}
+        <tr><td class="l"><strong>{{ r.name }}</strong></td><td class="l muted" colspan="11" style="font-size:12px">{{ r.error }}</td></tr>
+        {% else %}
+        <tr class="{{ 'advised' if r.bias == 'Long setup' }}">
+          <td class="l"><strong>{{ r.name }}</strong>{% if not r.crypto %} <span class="muted" style="font-size:11px">{{ _("stock") }}</span>{% endif %}</td>
+          <td class="l">{{ biaschip(r.bias) }}</td>
+          <td class="num"><strong>{{ '%+d'|format(r.score) }}</strong></td>
+          <td class="num">{{ px(r.price) }}</td>
+          <td class="num {{ 'good' if r.change_pct > 0 else ('bad' if r.change_pct < 0 else '') }}" data-v="{{ r.change_pct }}">{{ '%+.1f%%'|format(r.change_pct) }}</td>
+          <td class="l muted">{{ _(r.trend) }}</td>
+          <td class="num {{ 'good' if r.rsi is not none and r.rsi < 30 else ('bad' if r.rsi is not none and r.rsi > 70 else '') }}">{{ '%.0f'|format(r.rsi) if r.rsi is not none else '-' }}</td>
+          <td class="num {{ 'good' if r.relvol and r.relvol >= 1.5 }}">{{ '%.1fx'|format(r.relvol) if r.relvol is not none else '-' }}</td>
+          <td class="num muted" data-v="{{ r.atr_pct }}">{{ '%.1f%%'|format(r.atr_pct) }}</td>
+          <td class="num muted" style="white-space:nowrap">{{ px(r.stop) }} / {{ px(r.target) }}</td>
+          <td class="l" style="font-size:12.5px;min-width:260px">
+            {% for s in r.signals %}<div>{{ s }}</div>{% else %}<span class="muted">-</span>{% endfor %}
+          </td>
+          <td class="l"><a href="{{ url_for('trade_journal', ticker=r.ticker, tf=tf) }}#new" style="font-size:12.5px;white-space:nowrap">{{ _("Log trade") }}</a></td>
+        </tr>
+        {% endif %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">{{ _("Nothing scanned on this bar size yet.") }}</div>
+  {% endif %}
+</div>
+
+<div class="note">
+  <strong>{{ _("A rule-based screen, not advice.") }}</strong>
+  {% trans %}Every hour the trade project reads the watchlist's prices from Yahoo Finance (stocks
+  about 15 minutes late) and scores each one: the trend against its 50- and 200-bar averages,
+  9/21 EMA and MACD crosses, RSI, breakouts above the 20-bar high on volume, and Bollinger
+  squeezes. +4 or more is a Long setup, -4 or less Short / avoid. Telegram is told when a ticker
+  turns Long. The stop and target are 1.5 and 3 times the average range from the price; check
+  the chart and the news before acting, and size a trade so that the stop costs about 1% of the
+  account.{% endtrans %}
+</div>
+
+{% endif %}
+{% endblock %}

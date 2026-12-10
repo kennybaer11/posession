@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Trade journal") }} &middot; {{ site_name }}{% endblock %}
+{% block heading %}{{ _("Trade journal") }}{% endblock %}
+
+{# trade.journal: the trades actually taken, entered here or with the trade
+   project's journal.py. Admin only. #}
+
+{% macro px(v) -%}
+  {%- if v is none -%}-{%- elif v >= 1000 -%}{{ '{:,.0f}'.format(v) }}{%- elif v >= 1 -%}{{ '%.2f'|format(v) }}{%- else -%}{{ '%.4f'|format(v) }}{%- endif -%}
+{%- endmacro %}
+
+{% macro signed(v, places=2) -%}
+  <span class="{{ 'good' if v > 0 else ('bad' if v < 0 else '') }}">{{ ('%+.' ~ places ~ 'f')|format(v) }}</span>
+{%- endmacro %}
+
+{% block content %}
+<style>
+  .tform { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px 12px; }
+  .tform label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+  .tform input, .tform select, .tclose input {
+    padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px;
+    background: var(--bg); color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; min-width: 0; }
+  .tform .wide { grid-column: 1 / -1; }
+  .tbtn { padding: 8px 16px; border: none; border-radius: 7px; background: var(--accent); color: #fff;
+          font-weight: 600; font-size: 13.5px; cursor: pointer; }
+  .tbtn.ghost { background: none; color: var(--muted); border: 1px solid var(--line); font-weight: 500; padding: 5px 10px; }
+  .tclose { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .tclose input { width: 96px; padding: 5px 7px; font-size: 13px; }
+  .tclose input[name=notes] { width: 140px; }
+  .tsizer { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 13px; color: var(--muted);
+            background: var(--chip); border-radius: 8px; padding: 9px 12px; }
+  .tsizer input { width: 90px; padding: 4px 7px; border: 1px solid var(--line); border-radius: 6px;
+                  background: var(--bg); color: var(--ink); font-size: 13px; }
+  .tsizer strong { color: var(--ink); }
+</style>
+
+{% if not ready %}
+<div class="empty">{{ _("The trade tables do not exist yet. The trade project's first run creates them.") }}</div>
+{% else %}
+
+{% if err %}<div class="note" style="border-left-color:var(--bad)"><strong>{{ err }}</strong></div>{% endif %}
+
+<div class="tiles" style="margin-bottom:22px">
+  <div class="tile"><div class="v num">{{ stats.trades }}{% if stats.trades %} <span class="muted" style="font-size:14px">({{ stats.won }} {{ _("won") }})</span>{% endif %}</div><div class="k">{{ _("Closed trades") }}</div></div>
+  <div class="tile"><div class="v num">{{ '%.0f%%'|format(100 * stats.win_rate) if stats.win_rate is not none else '-' }}</div><div class="k">{{ _("Win rate") }}</div></div>
+  <div class="tile"><div class="v num">{{ signed(stats.pnl) }}</div><div class="k">{{ _("P/L") }}</div></div>
+  <div class="tile"><div class="v num">{% if stats.avg_r is not none %}{{ signed(stats.avg_r) }}R{% else %}-{% endif %}</div>
+    <div class="k" title="{{ _('Average result per trade, in units of what was risked') }}">{{ _("Expectancy") }}</div></div>
+  <div class="tile"><div class="v num">{{ '%.2f'|format(stats.profit_factor) if stats.profit_factor is not none else '-' }}</div><div class="k">{{ _("Profit factor") }}</div></div>
+  <div class="tile"><div class="v num">{{ '%.2f'|format(stats.max_dd) }}</div><div class="k">{{ _("Max drawdown") }}</div></div>
+</div>
+
+{% if equity|length >= 2 %}
+{% set lo = [equity|min, 0]|min %}{% set hi = [equity|max, 0]|max %}{% set span = (hi - lo) or 1 %}
+{% set step = 760 / (equity|length) %}
+<div class="panel">
+  <h2>{{ _("Equity curve") }} <span class="sub">&mdash; {{ _("running P/L, trade by trade") }}</span></h2>
+  <svg viewBox="0 0 780 160" width="100%" role="img" aria-label="{{ _('Equity curve') }}">
+    <line x1="10" x2="770" y1="{{ 150 - (0 - lo) / span * 140 }}" y2="{{ 150 - (0 - lo) / span * 140 }}" stroke="var(--line)" stroke-dasharray="3 3"/>
+    <polyline fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"
+      points="10,{{ 150 - (0 - lo) / span * 140 }} {% for v in equity %}{{ 10 + step * loop.index }},{{ 150 - (v - lo) / span * 140 }} {% endfor %}"/>
+  </svg>
+</div>
+{% endif %}
+
+<div class="panel" id="new">
+  <h2>{{ _("New trade") }} <span class="sub">&mdash; {{ _("after you have placed it on the exchange") }}</span></h2>
+  <form method="post" action="{{ url_for('trade_open') }}" class="tform" id="tradeform">
+    <label>{{ _("Ticker") }}<input name="ticker" required value="{{ pre.ticker }}" placeholder="BTC-USD" autocapitalize="characters"></label>
+    <label>{{ _("Side") }}<select name="side">
+      <option value="long">{{ _("long") }}</option>
+      <option value="short" {{ 'selected' if pre.side == 'short' }}>{{ _("short") }}</option></select></label>
+    <label>{{ _("Entry") }}<input name="entry" required inputmode="decimal" value="{{ '%.6g'|format(pre.entry) if pre.entry is defined }}"></label>
+    <label>{{ _("Stop") }}<input name="stop" required inputmode="decimal" value="{{ '%.6g'|format(pre.stop) if pre.stop is defined }}"></label>
+    <label>{{ _("Target") }}<input name="target" inputmode="decimal" value="{{ '%.6g'|format(pre.target) if pre.target is defined }}"></label>
+    <label>{{ _("Size (units)") }}<input name="size" required inputmode="decimal"></label>
+    <label>{{ _("Setup") }}<select name="setup">{% for s in setup_names %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></label>
+    <label>{{ _("Bar size") }}<select name="timeframe">{% for code, name in intervals.items() %}<option value="{{ code }}" {{ 'selected' if pre.tf == code }}>{{ _(name) }}</option>{% endfor %}</select></label>
+    <label>{{ _("Exchange") }}<select name="venue">{% for code, name in venues.items() %}<option value="{{ code }}">{{ _(name) }}</option>{% endfor %}</select></label>
+    <label>{{ _("Date") }}<input name="open_date" type="date" value="{{ today.isoformat() }}"></label>
+    <label>{{ _("Fees") }}<input name="fees" inputmode="decimal" placeholder="0"></label>
+    <label class="wide">{{ _("Notes") }}<input name="notes" maxlength="500" placeholder="{{ _('Why this trade?') }}"></label>
+    <div class="wide tsizer">
+      <span>{{ _("Account") }} <input id="acct" inputmode="decimal"></span>
+      <span>{{ _("Risk %%") }} <input id="riskpct" inputmode="decimal" value="1" style="width:56px"></span>
+      <button type="button" class="tbtn ghost" id="sizeit">{{ _("Size from risk") }}</button>
+      <span id="sizeinfo"></span>
+    </div>
+    <div class="wide"><button type="submit" class="tbtn">{{ _("Save trade") }}</button></div>
+  </form>
+</div>
+
+<div class="panel">
+  <h2>{{ _("Open") }} <span class="sub">&mdash; {{ _("marked to the latest scanned price") }}</span></h2>
+  {% if open_trades %}
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th class="l">#</th><th class="l">{{ _("Ticker") }}</th><th class="l">{{ _("Side") }}</th><th class="l">{{ _("Setup") }}</th><th class="l">{{ _("Opened") }}</th>
+        <th>{{ _("Entry") }}</th><th>{{ _("Stop") }}</th><th>{{ _("Target") }}</th><th>{{ _("Size") }}</th><th>{{ _("Now") }}</th><th>{{ _("P/L") }}</th><th>R</th>
+        <th class="l">{{ _("Close") }}</th></tr></thead>
+      <tbody>
+      {% for t in open_trades %}
+        <tr>
+          <td class="l muted">{{ t.id }}</td>
+          <td class="l"><strong>{{ t.name }}</strong>
+            {% if t.hit_stop %}<span class="chip no">{{ _("through the stop") }}</span>{% elif t.hit_target %}<span class="chip ok">{{ _("target reached") }}</span>{% endif %}
+            {% if t.notes %}<div class="muted" style="font-size:12px">{{ t.notes }}</div>{% endif %}</td>
+          <td class="l">{{ _("long") if t.side == 'long' else _("short") }}</td>
+          <td class="l muted">{{ t.setup }}</td>
+          <td class="l muted">{{ t.open_date.strftime('%d %b') }}</td>
+          <td class="num">{{ px(t.entry) }}</td>
+          <td class="num muted">{{ px(t.stop) }}</td>
+          <td class="num muted">{{ px(t.target) }}</td>
+          <td class="num muted">{{ '%g'|format(t.size) }}</td>
+          <td class="num">{{ px(t.now) }}</td>
+          <td class="num">{% if t.now is not none %}{{ signed(t.pnl_now) }}{% else %}-{% endif %}</td>
+          <td class="num">{% if t.now is not none %}{{ signed(t.r_now) }}{% else %}-{% endif %}</td>
+          <td class="l">
+            <form method="post" action="{{ url_for('trade_close', trade_id=t.id) }}" class="tclose">
+              <input name="exit" required inputmode="decimal" placeholder="{{ _('exit price') }}" value="{{ '%.6g'|format(t.now) if t.now is not none }}">
+              <input name="fees" inputmode="decimal" placeholder="{{ _('fees') }}" style="width:64px">
+              <input name="close_date" type="date" value="{{ today.isoformat() }}" style="width:130px">
+              <input name="notes" maxlength="500" placeholder="{{ _('note') }}">
+              <button type="submit" class="tbtn" style="padding:5px 12px">{{ _("Close") }}</button>
+            </form>
+            <form method="post" action="{{ url_for('trade_delete', trade_id=t.id) }}" style="margin-top:4px"
+                  onsubmit="return confirm('{{ _('Delete this trade? It cannot be undone.') }}')">
+              <button type="submit" class="tbtn ghost" style="font-size:11.5px;padding:2px 8px">{{ _("delete") }}</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">{{ _("No open trade.") }}</div>
+  {% endif %}
+</div>
+
+{% if setups %}
+<div class="panel">
+  <h2>{{ _("By setup") }} <span class="sub">&mdash; {{ _("which signals pay; rough until about 30 trades each") }}</span></h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th class="l">{{ _("Setup") }}</th><th>{{ _("Trades") }}</th><th>{{ _("Win rate") }}</th><th>{{ _("Avg R") }}</th><th>{{ _("P/L") }}</th></tr></thead>
+      <tbody>
+      {% for name, s in setups %}
+        <tr><td class="l">{{ name }}</td><td class="num">{{ s.trades }}</td><td class="num">{{ '%.0f%%'|format(100 * s.win_rate) }}</td>
+            <td class="num">{{ signed(s.avg_r) }}</td><td class="num">{{ signed(s.pnl) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="panel">
+  <h2>{{ _("Closed") }}</h2>
+  {% if closed %}
+  <div class="tablewrap">
+    <table class="sortable">
+      <thead><tr><th class="l">#</th><th class="l">{{ _("Ticker") }}</th><th class="l">{{ _("Side") }}</th><th class="l">{{ _("Setup") }}</th>
+        <th class="l">{{ _("Opened") }}</th><th class="l">{{ _("Closed") }}</th><th>{{ _("Entry") }}</th><th>{{ _("Exit") }}</th><th>{{ _("Size") }}</th>
+        <th>{{ _("P/L") }}</th><th>R</th><th class="l" data-nosort>{{ _("Notes") }}</th><th class="l" data-nosort></th></tr></thead>
+      <tbody>
+      {% for t in closed %}
+        <tr>
+          <td class="l muted">{{ t.id }}</td>
+          <td class="l"><strong>{{ t.name }}</strong></td>
+          <td class="l">{{ _("long") if t.side == 'long' else _("short") }}</td>
+          <td class="l muted">{{ t.setup }}</td>
+          <td class="l muted" data-v="{{ t.open_date.isoformat() }}">{{ t.open_date.strftime('%d %b') }}</td>
+          <td class="l muted" data-v="{{ t.close_date.isoformat() }}">{{ t.close_date.strftime('%d %b') }}</td>
+          <td class="num">{{ px(t.entry) }}</td>
+          <td class="num">{{ px(t.exit) }}</td>
+          <td class="num muted">{{ '%g'|format(t.size) }}</td>
+          <td class="num" data-v="{{ t.pnl }}">{{ signed(t.pnl) }}</td>
+          <td class="num" data-v="{{ t.r_multiple }}">{{ signed(t.r_multiple) }}</td>
+          <td class="l muted" style="font-size:12px">{{ t.notes }}</td>
+          <td class="l"><form method="post" action="{{ url_for('trade_delete', trade_id=t.id) }}"
+                  onsubmit="return confirm('{{ _('Delete this trade? It cannot be undone.') }}')">
+              <button type="submit" class="tbtn ghost" style="font-size:11.5px;padding:2px 8px">{{ _("delete") }}</button></form></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">{{ _("No closed trade yet.") }}</div>
+  {% endif %}
+</div>
+
+<div class="note">
+  <strong>{{ _("R is the result divided by what was risked.") }}</strong>
+  {% trans %}+2R made twice the risk; -1R is an ordinary stop-out. Fees are taken off both P/L and R.
+  An expectancy above zero over thirty or more trades is the sign of an edge; until then the
+  numbers are mostly luck. The same journal is on the PC: journal.py in the trade project reads and
+  writes these rows.{% endtrans %}
+</div>
+
+<script>
+// Size a position from the stop: units = account x risk% / |entry - stop|.
+// The account and risk are remembered in this browser only.
+(function () {
+  const f = document.getElementById('tradeform');
+  const acct = document.getElementById('acct'), risk = document.getElementById('riskpct');
+  const info = document.getElementById('sizeinfo');
+  try { acct.value = localStorage.getItem('trade-acct') || ''; risk.value = localStorage.getItem('trade-risk') || '1'; } catch (e) {}
+  const n = el => parseFloat(String(el.value).replace(',', '.'));
+  function show() {
+    const e = n(f.entry), s = n(f.stop), t = n(f.target), q = n(f.size);
+    const parts = [];
+    if (e > 0 && s > 0 && q > 0) parts.push('{{ _("risk") }} <strong>' + (Math.abs(e - s) * q).toFixed(2) + '</strong>');
+    if (e > 0 && s > 0 && t > 0 && e !== s) parts.push('{{ _("reward/risk") }} <strong>' + (Math.abs(t - e) / Math.abs(e - s)).toFixed(1) + ':1</strong>');
+    info.innerHTML = parts.join(' &middot; ');
+  }
+  document.getElementById('sizeit').addEventListener('click', function () {
+    const a = n(acct), r = n(risk), e = n(f.entry), s = n(f.stop);
+    if (!(a > 0 && r > 0 && e > 0 && s > 0 && e !== s)) { info.textContent = '{{ _("Fill in account, risk, entry and stop.") }}'; return; }
+    const units = a * r / 100 / Math.abs(e - s);
+    f.size.value = units >= 100 ? units.toFixed(0) : units >= 1 ? units.toFixed(2) : units.toPrecision(3);
+    try { localStorage.setItem('trade-acct', acct.value); localStorage.setItem('trade-risk', risk.value); } catch (e) {}
+    show();
+  });
+  ['entry', 'stop', 'target', 'size'].forEach(k => f[k].addEventListener('input', show));
+  show();
+})();
+</script>
+{% endif %}
+{% endblock %}

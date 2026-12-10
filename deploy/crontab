@@ -11,3 +11,5 @@
 # and at 15:00 and 21:00 Chance's lines too (webscraper.io credits), waiting for a regular run to finish.
 50 */2 * * * flock -n /home/app/locks/bpoints.lock /home/app/scraper/deploy/run_bpoints.sh >> /home/app/logs/bpoints.log 2>&1
 0 15,21 * * * flock -w 3000 /home/app/locks/bpoints.lock /home/app/scraper/deploy/run_bpoints.sh chance >> /home/app/logs/bpoints.log 2>&1
+# trade project: stock + crypto TA scan for the Trade pages, Telegram on new Long setups - hourly, see run_trade.sh.
+5 * * * * flock -n /home/app/locks/trade.lock /home/app/scraper/deploy/run_trade.sh >> /home/app/logs/trade.log 2>&1

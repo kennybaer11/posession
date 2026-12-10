@@ -322,7 +322,7 @@ def _members():
     local = not DEPLOYED and not app.config.get("STATIC_EXPORT")
     return {"members": local or bool(session.get("admin")),
             # Which sport's categories the second menu row shows.
-            "section": next((s for s in ("tennis", "esport", "basketball")
+            "section": next((s for s in ("tennis", "esport", "basketball", "trade")
                              if (request.endpoint or "").startswith(s)), "football")}
 
 
@@ -2420,6 +2420,238 @@ def import_odds_parse_text(text):
         return io_mod.parse(str(tmp))
     finally:
         tmp.unlink(missing_ok=True)
+
+
+# -- trade: stock and crypto setups and the trade journal (the trade project,
+# github.com/kennybaer11/trade). Its publish.py writes trade.scan every hour;
+# the journal is trade.journal, written here and by its journal.py. Admin only:
+# every page and form is members_only, so on the server it needs the login.
+
+TRADE_INTERVALS = {"1d": "Daily", "1h": "Hourly"}
+TRADE_SETUPS = ("pullback", "breakout", "breakdown", "ema-cross", "macd-cross",
+                "squeeze", "oversold-bounce", "golden-cross", "other")
+TRADE_VENUES = {"kraken": "Kraken Pro", "other": "Other"}
+
+
+def _trade_ready():
+    return bool(one("SELECT to_regclass('trade.journal') AS t")["t"])
+
+
+def _trade_name(ticker):
+    """BTC-USD -> BTC, SUI20947-USD -> SUI; stocks unchanged."""
+    return ticker[:-4].rstrip("0123456789") if ticker.endswith("-USD") else ticker
+
+
+def _trade_prices():
+    """The freshest scanned price of each ticker, from whichever bar size ran last."""
+    rows = query("""SELECT DISTINCT ON (ticker) ticker, price, scanned_at FROM trade.scan
+                     WHERE price IS NOT NULL ORDER BY ticker, scanned_at DESC""")
+    return {r["ticker"]: r for r in rows}
+
+
+def _trade_result(t, price):
+    """P&L and R of a trade closed - or marked - at price, after its fees."""
+    d = -1 if t["side"] == "short" else 1
+    gross = (price - t["entry"]) * d
+    risk = abs(t["entry"] - t["stop"])
+    pnl = gross * t["size"] - (t["fees"] or 0)
+    r = (gross - (t["fees"] or 0) / t["size"]) / risk if risk else 0.0
+    return pnl, r
+
+
+def _trade_stats(closed):
+    n = len(closed)
+    pnls = [t["pnl"] for t in closed]
+    wins = [p for p in pnls if p > 0]
+    losses = [p for p in pnls if p <= 0]
+    eq = peak = dd = 0.0
+    for p in pnls:
+        eq += p
+        peak = max(peak, eq)
+        dd = max(dd, peak - eq)
+    return {"trades": n, "won": len(wins), "win_rate": len(wins) / n if n else None,
+            "pnl": sum(pnls), "avg_r": sum(t["r_multiple"] for t in closed) / n if n else None,
+            "profit_factor": (sum(wins) / -sum(losses)) if losses and sum(losses) else None,
+            "max_dd": dd}
+
+
+@app.route("/trade")
+@members_only
+def trade():
+    """The latest scan: every ticker on the watchlist, its trend, momentum and
+    the setups it shows, best long first."""
+    tf = request.args.get("tf") if request.args.get("tf") in TRADE_INTERVALS else "1d"
+    rows, open_trades, scanned = [], [], None
+    ready = _trade_ready()
+    if ready:
+        rows = [dict(r) for r in query("""SELECT * FROM trade.scan WHERE interval = %s
+                                           ORDER BY error IS NOT NULL, score DESC, ticker""", (tf,))]
+        for r in rows:
+            r["name"] = _trade_name(r["ticker"])
+            r["crypto"] = r["ticker"].endswith("-USD")
+        scanned = max((r["scanned_at"] for r in rows), default=None)
+        open_trades = _trade_open()
+    return render_template("trade.html", tf=tf, intervals=TRADE_INTERVALS, rows=rows,
+                           open_trades=open_trades, scanned=scanned, ready=ready)
+
+
+def _trade_open():
+    prices = _trade_prices()
+    out = []
+    for t in query("SELECT * FROM trade.journal WHERE status = 'open' ORDER BY open_date, id"):
+        t = dict(t)
+        t["name"] = _trade_name(t["ticker"])
+        px = prices.get(t["ticker"])
+        t["now"] = px["price"] if px else None
+        t["now_at"] = px["scanned_at"] if px else None
+        if t["now"] is not None:
+            t["pnl_now"], t["r_now"] = _trade_result(t, t["now"])
+            long_ = t["side"] == "long"
+            t["hit_stop"] = t["now"] <= t["stop"] if long_ else t["now"] >= t["stop"]
+            t["hit_target"] = t["target"] is not None and (t["now"] >= t["target"] if long_ else t["now"] <= t["target"])
+        out.append(t)
+    return out
+
+
+@app.route("/trade/journal")
+@members_only
+def trade_journal():
+    """The trades taken: open ones marked to the latest scan, closed ones with
+    their R, and the record by setup. A form opens a new one, pre-filled when
+    arriving from a signal on /trade."""
+    if not _trade_ready():
+        return render_template("trade_journal.html", ready=False)
+    closed = [dict(t) for t in query("""SELECT * FROM trade.journal WHERE status = 'closed'
+                                         ORDER BY close_date DESC, id DESC""")]
+    for t in closed:
+        t["name"] = _trade_name(t["ticker"])
+    chrono = list(reversed(closed))
+    by_setup = {}
+    for t in chrono:
+        by_setup.setdefault(t["setup"], []).append(t)
+    setups = sorted(((k, _trade_stats(v)) for k, v in by_setup.items()), key=lambda kv: -kv[1]["pnl"])
+    equity, eq = [], 0.0
+    for t in chrono:
+        eq += t["pnl"]
+        equity.append(eq)
+    # Pre-fill from a signal: /trade/journal?ticker=SOL-USD&tf=1h
+    pre = {"ticker": (request.args.get("ticker") or "").upper()[:20], "tf": request.args.get("tf", "1d")}
+    if pre["ticker"]:
+        s = one("SELECT * FROM trade.scan WHERE ticker = %s AND interval = %s", (pre["ticker"], pre["tf"]))
+        if s and s["price"]:
+            pre.update(entry=s["price"], stop=s["stop"], target=s["target"],
+                       side="short" if s["bias"] == "Short / avoid" else "long")
+    return render_template("trade_journal.html", ready=True, open_trades=_trade_open(), closed=closed,
+                           stats=_trade_stats(chrono), setups=setups, equity=equity, pre=pre,
+                           setup_names=TRADE_SETUPS, venues=TRADE_VENUES, intervals=TRADE_INTERVALS,
+                           err=request.args.get("err"), today=datetime.now(timezone.utc).date())
+
+
+def _trade_form_guard():
+    """Forms post from this site only: the session cookie is SameSite=Lax, and
+    an Origin from elsewhere is refused outright."""
+    origin = request.headers.get("Origin")
+    if origin and origin.split("://", 1)[-1] != request.host:
+        abort(403)
+
+
+def _trade_back(err=None):
+    return redirect(url_for("trade_journal", err=err) if err else url_for("trade_journal"))
+
+
+def _form_float(name, required=True):
+    raw = (request.form.get(name) or "").strip().replace(",", ".")
+    if not raw:
+        if required:
+            raise ValueError(name)
+        return None
+    try:
+        v = float(raw)
+    except ValueError:
+        raise ValueError(name)
+    if not v == v or v < 0:   # NaN or negative
+        raise ValueError(name)
+    return v
+
+
+def _form_date(name):
+    raw = (request.form.get(name) or "").strip()
+    try:
+        return datetime.strptime(raw, "%Y-%m-%d").date() if raw else datetime.now(timezone.utc).date()
+    except ValueError:
+        raise ValueError(name)
+
+
+@app.route("/trade/open", methods=["POST"])
+@members_only
+def trade_open():
+    _trade_form_guard()
+    f = request.form
+    try:
+        entry, stop = _form_float("entry"), _form_float("stop")
+        target, size = _form_float("target", required=False), _form_float("size")
+        fees = _form_float("fees", required=False) or 0.0
+        opened = _form_date("open_date")
+    except ValueError as e:
+        return _trade_back(_("Check the field: %(f)s") % {"f": e})
+    ticker = re.sub(r"[^A-Z0-9.\-]", "", (f.get("ticker") or "").upper())[:20]
+    side = "short" if f.get("side") == "short" else "long"
+    if not ticker or not entry or not size or not stop:
+        return _trade_back(_("Ticker, entry, stop and size are required."))
+    if (side == "long" and stop >= entry) or (side == "short" and stop <= entry):
+        return _trade_back(_("The stop is on the wrong side of the entry."))
+    setup = f.get("setup") if f.get("setup") in TRADE_SETUPS else "other"
+    tf = f.get("timeframe") if f.get("timeframe") in TRADE_INTERVALS else "1d"
+    venue = f.get("venue") if f.get("venue") in TRADE_VENUES else "other"
+    conn = db()
+    with conn.cursor() as cur:
+        cur.execute("""INSERT INTO trade.journal (ticker, side, setup, timeframe, venue, open_date,
+                                                  entry, stop, target, size, fees, notes)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                    (ticker, side, setup, tf, venue, opened, entry, stop, target, size, fees,
+                     (f.get("notes") or "")[:500]))
+    conn.commit()
+    return _trade_back()
+
+
+@app.route("/trade/close/<int:trade_id>", methods=["POST"])
+@members_only
+def trade_close(trade_id):
+    _trade_form_guard()
+    try:
+        exit_price = _form_float("exit")
+        fees = _form_float("fees", required=False) or 0.0
+        closed_on = _form_date("close_date")
+    except ValueError as e:
+        return _trade_back(_("Check the field: %(f)s") % {"f": e})
+    t = one("SELECT * FROM trade.journal WHERE id = %s AND status = 'open'", (trade_id,))
+    if not t or not exit_price:
+        return _trade_back(_("No open trade with that number."))
+    t = dict(t)
+    t["fees"] = (t["fees"] or 0) + fees
+    pnl, r = _trade_result(t, exit_price)
+    note = (request.form.get("notes") or "").strip()[:500]
+    conn = db()
+    with conn.cursor() as cur:
+        cur.execute("""UPDATE trade.journal SET status = 'closed', exit = %s, close_date = %s, fees = %s,
+                              pnl = %s, r_multiple = %s, updated_at = now(),
+                              notes = CASE WHEN %s = '' THEN notes WHEN notes = '' THEN %s ELSE notes || ' | ' || %s END
+                        WHERE id = %s AND status = 'open'""",
+                    (exit_price, closed_on, t["fees"], round(pnl, 2), round(r, 2), note, note, note, trade_id))
+    conn.commit()
+    return _trade_back()
+
+
+@app.route("/trade/delete/<int:trade_id>", methods=["POST"])
+@members_only
+def trade_delete(trade_id):
+    """Remove a trade entered by mistake."""
+    _trade_form_guard()
+    conn = db()
+    with conn.cursor() as cur:
+        cur.execute("DELETE FROM trade.journal WHERE id = %s", (trade_id,))
+    conn.commit()
+    return _trade_back()
 
 
 def _staged_path(token):
