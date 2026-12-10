@@ -44,13 +44,23 @@ CS = {
     "through the stop": "pod stopem",
     "target reached": "cíl dosažen",
     "A rule-based screen, not advice.": "Pravidlový screening, ne investiční rada.",
-    "Every hour the trade project reads the watchlist's prices from Yahoo Finance (stocks about 15 minutes late) and scores each one: the trend against its 50- and 200-bar averages, 9/21 EMA and MACD crosses, RSI, breakouts above the 20-bar high on volume, and Bollinger squeezes. +4 or more is a Long setup, -4 or less Short / avoid. Telegram is told when a ticker turns Long. The stop and target are 1.5 and 3 times the average range from the price; check the chart and the news before acting, and size a trade so that the stop costs about 1%% of the account.":
+    "Every hour the trade project reads the watchlist's prices from Yahoo Finance (stocks about 15 minutes late) and scores each one on trend, momentum, RSI, breakouts and volume. Only the high-value setups are shown above and sent to Telegram: a daily score of +5 or more, or a breakout above the 20-day high on 1.5 times the usual volume in an uptrend. On two years of daily prices for this watchlist those won 48%% of the time and made +0.38R a trade on average, about three a month; the weaker +4 setups lost money (-0.10R). A small sample from one market phase, so treat it as a filter, not a promise. The stop and target are 1.5 and 3 times the average daily range; check the chart and the news first, and size a trade so that the stop costs about 1%% of the account.":
         "Každou hodinu projekt trade načte ceny sledovaných titulů z Yahoo Finance (akcie asi o 15 minut "
-        "zpožděné) a každý ohodnotí: trend proti 50- a 200-svíčkovému průměru, křížení 9/21 EMA a MACD, "
-        "RSI, průrazy nad 20svíčkové maximum s objemem a Bollingerova zúžení. +4 a víc je Long setup, "
-        "-4 a méně Short / nekupovat. Když se titul změní na Long, přijde zpráva na Telegram. Stop a cíl "
-        "jsou 1,5 a 3násobek průměrného rozpětí od ceny; před obchodem se podívejte na graf a zprávy a "
-        "velikost pozice volte tak, aby stop stál zhruba 1 %% účtu.",
+        "zpožděné) a ohodnotí trend, momentum, RSI, průrazy a objem. Nahoře a na Telegram jdou jen "
+        "kvalitní setupy: denní skóre +5 a víc, nebo průraz nad 20denní maximum s 1,5násobkem běžného "
+        "objemu v rostoucím trendu. Na dvou letech denních cen tohoto seznamu takové setupy vyšly ve 48 %% "
+        "případů a vydělaly v průměru +0,38R na obchod, zhruba tři za měsíc; slabší setupy se skóre +4 "
+        "prodělávaly (-0,10R). Malý vzorek z jedné fáze trhu, takže je to filtr, ne slib. Stop a cíl jsou "
+        "1,5 a 3násobek průměrného denního rozpětí; nejdřív se podívejte na graf a zprávy a velikost pozice "
+        "volte tak, aby stop stál zhruba 1 %% účtu.",
+    "High-value setups": "Kvalitní setupy",
+    "Why": "Proč",
+    "Hourly setups were not backtested and send no alerts. The daily ones are the tested signal.":
+        "Hodinové setupy nebyly otestované na historii a neposílají upozornění. Otestovaný signál jsou ty denní.",
+    "No high-value setup right now. That is the usual state: about three a month across the whole watchlist.":
+        "Teď žádný kvalitní setup. To je běžný stav: zhruba tři za měsíc na celém seznamu.",
+    "Whole watchlist": "Celý seznam",
+    "every ticker and every minor signal, for reference": "všechny tituly i drobné signály, pro informaci",
     # journal
     "Closed trades": "Uzavřené obchody",
     "won": "výhra",

@@ -56,9 +56,44 @@
 </div>
 {% endif %}
 
+{% set hv = rows|selectattr('high_value')|list %}
 <div class="panel">
-  <h2>{{ _("Watchlist") }} <span class="sub">&mdash; {% if scanned %}{{ _("scanned") }} {{ scanned|ago }}{% else %}{{ _("not scanned yet") }}{% endif %}</span></h2>
+  <h2>{{ _("High-value setups") }} <span class="sub">&mdash; {% if scanned %}{{ _("scanned") }} {{ scanned|ago }}{% else %}{{ _("not scanned yet") }}{% endif %}</span></h2>
+  {% if tf != '1d' %}
+  <div class="note" style="border-left-color:var(--warn);margin-top:0">{{ _("Hourly setups were not backtested and send no alerts. The daily ones are the tested signal.") }}</div>
+  {% endif %}
+  {% if hv %}
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th class="l">{{ _("Ticker") }}</th><th>{{ _("Score") }}</th><th>{{ _("Price") }}</th><th class="l">{{ _("Trend") }}</th>
+        <th>RSI</th><th>{{ _("Rel. vol") }}</th><th>{{ _("Stop / target") }}</th><th class="l">{{ _("Why") }}</th><th class="l"></th></tr></thead>
+      <tbody>
+      {% for r in hv %}
+        <tr class="advised">
+          <td class="l"><strong>{{ r.name }}</strong>{% if not r.crypto %} <span class="muted" style="font-size:11px">{{ _("stock") }}</span>{% endif %}</td>
+          <td class="num"><strong>{{ '%+d'|format(r.score) }}</strong></td>
+          <td class="num">{{ px(r.price) }}</td>
+          <td class="l muted">{{ _(r.trend) }}</td>
+          <td class="num">{{ '%.0f'|format(r.rsi) if r.rsi is not none else '-' }}</td>
+          <td class="num">{{ '%.1fx'|format(r.relvol) if r.relvol is not none else '-' }}</td>
+          <td class="num" style="white-space:nowrap">{{ px(r.stop) }} / {{ px(r.target) }}</td>
+          <td class="l" style="font-size:12.5px;min-width:240px">{% for s in r.signals %}<div>{{ s }}</div>{% endfor %}</td>
+          <td class="l"><a href="{{ url_for('trade_journal', ticker=r.ticker, tf=tf) }}#new" style="font-size:12.5px;white-space:nowrap">{{ _("Log trade") }}</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">{{ _("No high-value setup right now. That is the usual state: about three a month across the whole watchlist.") }}</div>
+  {% endif %}
+</div>
+
+<div class="panel">
   {% if rows %}
+  <details>
+  <summary style="cursor:pointer;color:var(--muted);font-size:13px">{{ _("Whole watchlist") }} ({{ rows|length }}) &mdash; {{ _("every ticker and every minor signal, for reference") }}</summary>
+  <div style="height:10px"></div>
   <div class="tablewrap">
     <table class="sortable">
       <thead>
@@ -95,6 +130,7 @@
       </tbody>
     </table>
   </div>
+  </details>
   {% else %}
   <div class="empty">{{ _("Nothing scanned on this bar size yet.") }}</div>
   {% endif %}
@@ -103,12 +139,14 @@
 <div class="note">
   <strong>{{ _("A rule-based screen, not advice.") }}</strong>
   {% trans %}Every hour the trade project reads the watchlist's prices from Yahoo Finance (stocks
-  about 15 minutes late) and scores each one: the trend against its 50- and 200-bar averages,
-  9/21 EMA and MACD crosses, RSI, breakouts above the 20-bar high on volume, and Bollinger
-  squeezes. +4 or more is a Long setup, -4 or less Short / avoid. Telegram is told when a ticker
-  turns Long. The stop and target are 1.5 and 3 times the average range from the price; check
-  the chart and the news before acting, and size a trade so that the stop costs about 1% of the
-  account.{% endtrans %}
+  about 15 minutes late) and scores each one on trend, momentum, RSI, breakouts and volume. Only
+  the high-value setups are shown above and sent to Telegram: a daily score of +5 or more, or a
+  breakout above the 20-day high on 1.5 times the usual volume in an uptrend. On two years of daily
+  prices for this watchlist those won 48% of the time and made +0.38R a trade on average, about
+  three a month; the weaker +4 setups lost money (-0.10R). A small sample from one market phase,
+  so treat it as a filter, not a promise. The stop and target are 1.5 and 3 times the average daily
+  range; check the chart and the news first, and size a trade so that the stop costs about 1% of
+  the account.{% endtrans %}
 </div>
 
 {% endif %}
