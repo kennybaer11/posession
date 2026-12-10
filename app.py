@@ -2442,11 +2442,25 @@ def _trade_name(ticker):
     return ticker[:-4].rstrip("0123456789") if ticker.endswith("-USD") else ticker
 
 
+def _trade_eur(r):
+    """Scans store Yahoo's USD prices with the EUR per USD rate of the moment;
+    show euros, the Kraken account's currency. r["eur"] says whether it worked
+    (a scan from before the rate was recorded stays in dollars)."""
+    r = dict(r)
+    fx = r.get("eur_per_usd")
+    if fx:
+        for k in ("price", "stop", "target"):
+            if r.get(k) is not None:
+                r[k] = r[k] * fx
+    r["eur"] = bool(fx)
+    return r
+
+
 def _trade_prices():
-    """The freshest scanned price of each ticker, from whichever bar size ran last."""
-    rows = query("""SELECT DISTINCT ON (ticker) ticker, price, scanned_at FROM trade.scan
+    """The freshest scanned price of each ticker, in euros, from whichever bar size ran last."""
+    rows = query("""SELECT DISTINCT ON (ticker) * FROM trade.scan
                      WHERE price IS NOT NULL ORDER BY ticker, scanned_at DESC""")
-    return {r["ticker"]: r for r in rows}
+    return {r["ticker"]: _trade_eur(r) for r in rows}
 
 
 def _trade_result(t, price):
@@ -2484,15 +2498,18 @@ def trade():
     rows, open_trades, scanned = [], [], None
     ready = _trade_ready()
     if ready:
-        rows = [dict(r) for r in query("""SELECT * FROM trade.scan WHERE interval = %s
-                                           ORDER BY error IS NOT NULL, score DESC, ticker""", (tf,))]
+        rows = [_trade_eur(r) for r in query("""SELECT * FROM trade.scan WHERE interval = %s
+                                                ORDER BY error IS NOT NULL, score DESC, ticker""", (tf,))]
         for r in rows:
             r["name"] = _trade_name(r["ticker"])
             r["crypto"] = r["ticker"].endswith("-USD")
         scanned = max((r["scanned_at"] for r in rows), default=None)
         open_trades = _trade_open()
+    priced = [r for r in rows if r["price"] is not None]
+    eur = bool(priced) and all(r["eur"] for r in priced)
+    fx = priced[0]["eur_per_usd"] if eur else None
     return render_template("trade.html", tf=tf, intervals=TRADE_INTERVALS, rows=rows,
-                           open_trades=open_trades, scanned=scanned, ready=ready)
+                           open_trades=open_trades, scanned=scanned, ready=ready, eur=eur, fx=fx)
 
 
 def _trade_open():
@@ -2539,6 +2556,7 @@ def trade_journal():
     if pre["ticker"]:
         s = one("SELECT * FROM trade.scan WHERE ticker = %s AND interval = %s", (pre["ticker"], pre["tf"]))
         if s and s["price"]:
+            s = _trade_eur(s)
             pre.update(entry=s["price"], stop=s["stop"], target=s["target"],
                        side="short" if s["bias"] == "Short / avoid" else "long")
     return render_template("trade_journal.html", ready=True, open_trades=_trade_open(), closed=closed,

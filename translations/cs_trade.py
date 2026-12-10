@@ -123,4 +123,7 @@ CS = {
     "Ticker, entry, stop and size are required.": "Ticker, vstup, stop a velikost jsou povinné.",
     "The stop is on the wrong side of the entry.": "Stop je na špatné straně vstupu.",
     "No open trade with that number.": "Žádný otevřený obchod s tímto číslem.",
+    "prices in EUR": "ceny v EUR",
+    "prices in USD": "ceny v USD",
+    "converted from USD at the rate of the scan": "převedeno z USD kurzem v době skenu",
 }

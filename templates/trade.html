@@ -58,7 +58,8 @@
 
 {% set hv = rows|selectattr('high_value')|list %}
 <div class="panel">
-  <h2>{{ _("High-value setups") }} <span class="sub">&mdash; {% if scanned %}{{ _("scanned") }} {{ scanned|ago }}{% else %}{{ _("not scanned yet") }}{% endif %}</span></h2>
+  <h2>{{ _("High-value setups") }} <span class="sub">&mdash; {% if scanned %}{{ _("scanned") }} {{ scanned|ago }}{% else %}{{ _("not scanned yet") }}{% endif %}
+    {%- if rows %} &middot; {% if eur %}{{ _("prices in EUR") }} <span title="{{ _('converted from USD at the rate of the scan') }}">(1 USD = {{ '%.4f'|format(fx) }} EUR)</span>{% else %}{{ _("prices in USD") }}{% endif %}{% endif %}</span></h2>
   {% if tf != '1d' %}
   <div class="note" style="border-left-color:var(--warn);margin-top:0">{{ _("Hourly setups were not backtested and send no alerts. The daily ones are the tested signal.") }}</div>
   {% endif %}

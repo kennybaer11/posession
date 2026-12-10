@@ -43,7 +43,7 @@
 <div class="tiles" style="margin-bottom:22px">
   <div class="tile"><div class="v num">{{ stats.trades }}{% if stats.trades %} <span class="muted" style="font-size:14px">({{ stats.won }} {{ _("won") }})</span>{% endif %}</div><div class="k">{{ _("Closed trades") }}</div></div>
   <div class="tile"><div class="v num">{{ '%.0f%%'|format(100 * stats.win_rate) if stats.win_rate is not none else '-' }}</div><div class="k">{{ _("Win rate") }}</div></div>
-  <div class="tile"><div class="v num">{{ signed(stats.pnl) }}</div><div class="k">{{ _("P/L") }}</div></div>
+  <div class="tile"><div class="v num">{{ signed(stats.pnl) }}</div><div class="k">{{ _("P/L") }} (EUR)</div></div>
   <div class="tile"><div class="v num">{% if stats.avg_r is not none %}{{ signed(stats.avg_r) }}R{% else %}-{% endif %}</div>
     <div class="k" title="{{ _('Average result per trade, in units of what was risked') }}">{{ _("Expectancy") }}</div></div>
   <div class="tile"><div class="v num">{{ '%.2f'|format(stats.profit_factor) if stats.profit_factor is not none else '-' }}</div><div class="k">{{ _("Profit factor") }}</div></div>
@@ -64,7 +64,7 @@
 {% endif %}
 
 <div class="panel" id="new">
-  <h2>{{ _("New trade") }} <span class="sub">&mdash; {{ _("after you have placed it on the exchange") }}</span></h2>
+  <h2>{{ _("New trade") }} <span class="sub">&mdash; {{ _("after you have placed it on the exchange") }} &middot; {{ _("prices in EUR") }}</span></h2>
   <form method="post" action="{{ url_for('trade_open') }}" class="tform" id="tradeform">
     <label>{{ _("Ticker") }}<input name="ticker" required value="{{ pre.ticker }}" placeholder="BTC-USD" autocapitalize="characters"></label>
     <label>{{ _("Side") }}<select name="side">
