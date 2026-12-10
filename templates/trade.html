@@ -17,11 +17,13 @@
 
 {% block content %}
 
+{% if intervals|length > 1 %}
 <div class="leaguetabs">
   {% for code, name in intervals.items() %}
   <a href="{{ url_for('trade', tf=code) }}" class="{{ 'on' if tf == code }}">{{ _(name) }}</a>
   {% endfor %}
 </div>
+{% endif %}
 
 {% if not ready %}
 <div class="empty">{{ _("No scan yet. The trade project's first run creates the tables and fills this page.") }}</div>
@@ -60,9 +62,6 @@
 <div class="panel">
   <h2>{{ _("High-value setups") }} <span class="sub">&mdash; {% if scanned %}{{ _("scanned") }} {{ scanned|ago }}{% else %}{{ _("not scanned yet") }}{% endif %}
     {%- if rows %} &middot; {% if eur %}{{ _("prices in EUR") }} <span title="{{ _('converted from USD at the rate of the scan') }}">(1 USD = {{ '%.4f'|format(fx) }} EUR)</span>{% else %}{{ _("prices in USD") }}{% endif %}{% endif %}</span></h2>
-  {% if tf != '1d' %}
-  <div class="note" style="border-left-color:var(--warn);margin-top:0">{{ _("Hourly setups were not backtested and send no alerts. The daily ones are the tested signal.") }}</div>
-  {% endif %}
   {% if hv %}
   <div class="tablewrap">
     <table>
@@ -86,7 +85,7 @@
     </table>
   </div>
   {% else %}
-  <div class="empty">{{ _("No high-value setup right now. That is the usual state: about three a month across the whole watchlist.") }}</div>
+  <div class="empty">{{ _("No high-value setup right now. Across the whole watchlist there are about a dozen a month, often several together when the market turns up.") }}</div>
   {% endif %}
 </div>
 
@@ -139,15 +138,15 @@
 
 <div class="note">
   <strong>{{ _("A rule-based screen, not advice.") }}</strong>
-  {% trans %}Every hour the trade project reads the watchlist's prices from Yahoo Finance (stocks
-  about 15 minutes late) and scores each one on trend, momentum, RSI, breakouts and volume. Only
-  the high-value setups are shown above and sent to Telegram: a daily score of +5 or more, or a
+  {% trans %}Every hour the trade project reads the watchlist's daily prices from Yahoo Finance
+  (stocks about 15 minutes late) and scores each one on trend, momentum, RSI, breakouts and volume.
+  The high-value setups are shown above and sent to Telegram: a daily score of +5 or more, or a
   breakout above the 20-day high on 1.5 times the usual volume in an uptrend. On two years of daily
-  prices for this watchlist those won 48% of the time and made +0.38R a trade on average, about
-  three a month; the weaker +4 setups lost money (-0.10R). A small sample from one market phase,
-  so treat it as a filter, not a promise. The stop and target are 1.5 and 3 times the average daily
-  range; check the chart and the news first, and size a trade so that the stop costs about 1% of
-  the account.{% endtrans %}
+  prices for this watchlist they came out about break-even: about a third reached the target, and
+  a trade typically ended within one to two weeks. So there is no proven edge; they are a shortlist
+  to look at, not a signal to buy. The stop and target are 1.5 and 3 times the average daily range;
+  check the chart and the news first, and size a trade so that the stop costs about 1% of the
+  account.{% endtrans %}
 </div>
 
 {% endif %}

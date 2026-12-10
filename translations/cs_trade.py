@@ -44,21 +44,19 @@ CS = {
     "through the stop": "pod stopem",
     "target reached": "cíl dosažen",
     "A rule-based screen, not advice.": "Pravidlový screening, ne investiční rada.",
-    "Every hour the trade project reads the watchlist's prices from Yahoo Finance (stocks about 15 minutes late) and scores each one on trend, momentum, RSI, breakouts and volume. Only the high-value setups are shown above and sent to Telegram: a daily score of +5 or more, or a breakout above the 20-day high on 1.5 times the usual volume in an uptrend. On two years of daily prices for this watchlist those won 48%% of the time and made +0.38R a trade on average, about three a month; the weaker +4 setups lost money (-0.10R). A small sample from one market phase, so treat it as a filter, not a promise. The stop and target are 1.5 and 3 times the average daily range; check the chart and the news first, and size a trade so that the stop costs about 1%% of the account.":
-        "Každou hodinu projekt trade načte ceny sledovaných titulů z Yahoo Finance (akcie asi o 15 minut "
-        "zpožděné) a ohodnotí trend, momentum, RSI, průrazy a objem. Nahoře a na Telegram jdou jen "
-        "kvalitní setupy: denní skóre +5 a víc, nebo průraz nad 20denní maximum s 1,5násobkem běžného "
-        "objemu v rostoucím trendu. Na dvou letech denních cen tohoto seznamu takové setupy vyšly ve 48 %% "
-        "případů a vydělaly v průměru +0,38R na obchod, zhruba tři za měsíc; slabší setupy se skóre +4 "
-        "prodělávaly (-0,10R). Malý vzorek z jedné fáze trhu, takže je to filtr, ne slib. Stop a cíl jsou "
-        "1,5 a 3násobek průměrného denního rozpětí; nejdřív se podívejte na graf a zprávy a velikost pozice "
-        "volte tak, aby stop stál zhruba 1 %% účtu.",
+    "Every hour the trade project reads the watchlist's daily prices from Yahoo Finance (stocks about 15 minutes late) and scores each one on trend, momentum, RSI, breakouts and volume. The high-value setups are shown above and sent to Telegram: a daily score of +5 or more, or a breakout above the 20-day high on 1.5 times the usual volume in an uptrend. On two years of daily prices for this watchlist they came out about break-even: about a third reached the target, and a trade typically ended within one to two weeks. So there is no proven edge; they are a shortlist to look at, not a signal to buy. The stop and target are 1.5 and 3 times the average daily range; check the chart and the news first, and size a trade so that the stop costs about 1%% of the account.":
+        "Každou hodinu projekt trade načte denní ceny sledovaných titulů z Yahoo Finance (akcie asi o 15 minut "
+        "zpožděné) a ohodnotí trend, momentum, RSI, průrazy a objem. Nahoře a na Telegram jdou kvalitní "
+        "setupy: denní skóre +5 a víc, nebo průraz nad 20denní maximum s 1,5násobkem běžného objemu v "
+        "rostoucím trendu. Na dvou letech denních cen tohoto seznamu vyšly zhruba na nulu: asi třetina "
+        "dosáhla cíle a obchod obvykle skončil do jednoho až dvou týdnů. Prokázaná výhoda tedy není; je to "
+        "užší výběr k prohlédnutí, ne signál k nákupu. Stop a cíl jsou 1,5 a 3násobek průměrného denního "
+        "rozpětí; nejdřív se podívejte na graf a zprávy a velikost pozice volte tak, aby stop stál zhruba "
+        "1 %% účtu.",
     "High-value setups": "Kvalitní setupy",
     "Why": "Proč",
-    "Hourly setups were not backtested and send no alerts. The daily ones are the tested signal.":
-        "Hodinové setupy nebyly otestované na historii a neposílají upozornění. Otestovaný signál jsou ty denní.",
-    "No high-value setup right now. That is the usual state: about three a month across the whole watchlist.":
-        "Teď žádný kvalitní setup. To je běžný stav: zhruba tři za měsíc na celém seznamu.",
+    "No high-value setup right now. Across the whole watchlist there are about a dozen a month, often several together when the market turns up.":
+        "Teď žádný kvalitní setup. Na celém seznamu jich je zhruba tucet za měsíc, často několik najednou, když se trh obrací nahoru.",
     "Whole watchlist": "Celý seznam",
     "every ticker and every minor signal, for reference": "všechny tituly i drobné signály, pro informaci",
     # journal

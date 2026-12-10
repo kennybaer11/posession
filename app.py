@@ -2427,7 +2427,7 @@ def import_odds_parse_text(text):
 # the journal is trade.journal, written here and by its journal.py. Admin only:
 # every page and form is members_only, so on the server it needs the login.
 
-TRADE_INTERVALS = {"1d": "Daily", "1h": "Hourly"}
+TRADE_INTERVALS = {"1d": "Daily"}  # trades held days to weeks; hourly was dropped
 TRADE_SETUPS = ("pullback", "breakout", "breakdown", "ema-cross", "macd-cross",
                 "squeeze", "oversold-bounce", "golden-cross", "other")
 TRADE_VENUES = {"kraken": "Kraken Pro", "other": "Other"}
