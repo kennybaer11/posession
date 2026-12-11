@@ -253,6 +253,13 @@ def _rows_from_grid(grid):
 _PRICE_RE = re.compile(
     r"(?P<line>\d+(?:[.,]\d+)?)\D*?(?P<odd>\d+[.,]\d{2})\s*$")
 _TEAM_RE = re.compile(r"(?i)m[ií][cč]e\s+(?P<team>.+?)\s+v\s+z[aá]pas")
+# The two sides in the market's full text. A possession line is two digits with
+# at most one decimal (65.5, 55) and an odd one digit with two decimals (1.84),
+# which is what separates "65.51.84" into 65.5 / 1.84 and "551.85" into 55 / 1.85.
+_UNDER_TEXT_RE = re.compile(
+    r"(?i)m[ée]n[ěe]\s*ne[žz]\s*(?P<line>\d{2}(?:[.,]\d)?)\s*(?P<odd>\d[.,]\d{2})")
+_OVER_TEXT_RE = re.compile(
+    r"(?i)(?P<line>\d{2}(?:[.,]\d)?)\s*a\s*v[ií]ce\s*(?P<odd>\d[.,]\d{2})")
 
 
 def _start_url(row):
@@ -283,23 +290,34 @@ def _fold_market_text(rows):
     folded = {}
     for r in rows:
         price_text = " ".join(str(r.get("prices") or "").split())
-        if not price_text:
-            continue
-        m = _PRICE_RE.search(price_text)
-        if not m:
-            continue
+        market = " ".join(str(r.get("market_text") or "").split())
         url = _start_url(r)
-        entry = folded.setdefault(url, {"web-scraper-start-url": url,
-                                        "url": url, "home": None, "away": None})
-        line = m.group("line")
-        odd = m.group("odd")
-        if re.search(r"(?i)m[ée]n[ěe]", price_text):
-            entry["mene"], entry["meneodd"] = line, odd
-        else:
-            entry["vice"], entry["viceodd"] = line, odd
+        if price_text and (m := _PRICE_RE.search(price_text)):
+            entry = folded.setdefault(url, {"web-scraper-start-url": url,
+                                            "url": url, "home": None, "away": None})
+            line, odd = m.group("line"), m.group("odd")
+            if re.search(r"(?i)m[ée]n[ěe]", price_text):
+                entry["mene"], entry["meneodd"] = line, odd
+            else:
+                entry["vice"], entry["viceodd"] = line, odd
+        # Both sides are also in the market's full text, "Méně než 65.51.84
+        # 65.5 a více1.84". Since about 10 Dec 2026 the price selector returns
+        # only the first (under) price, so every line came in one-sided and the
+        # model could only ever back the under; read what is missing from here.
+        if market:
+            under = _UNDER_TEXT_RE.search(market)
+            over = _OVER_TEXT_RE.search(market)
+            if under or over:
+                entry = folded.setdefault(url, {"web-scraper-start-url": url,
+                                                "url": url, "home": None, "away": None})
+                if under and not entry.get("mene"):
+                    entry["mene"], entry["meneodd"] = under.group("line"), under.group("odd")
+                if over and not entry.get("vice"):
+                    entry["vice"], entry["viceodd"] = over.group("line"), over.group("odd")
 
-        team = _TEAM_RE.search(" ".join(str(r.get("market_text") or "").split()))
-        if team and "text" not in entry:
+        entry = folded.get(url)
+        team = _TEAM_RE.search(market)
+        if entry is not None and team and "text" not in entry:
             entry["text"] = f"mice {team.group('team')} v zapasu"
 
     return [v for v in folded.values() if v.get("mene") or v.get("vice")] or rows
