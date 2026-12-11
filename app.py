@@ -819,10 +819,11 @@ def _line_rows(want=None):
     comps = ([c for c, _ in LEAGUES] if want == ALL else [want])
     # One line per match. When the market moves, a second line for the same
     # match gets recorded (Dortmund at 57.0, then 58.0 a day later), and grading
-    # both counted one bet twice. The FIRST line recorded is kept: it is the
-    # price the scraper exists to capture, and with --skip-priced a fixture is
-    # never re-scraped once priced, so first-seen is what every future record
-    # will hold anyway. Later lines stay in the table as line-movement history.
+    # both would count one bet twice. Kept: the line a placed bet was made at;
+    # otherwise the LATEST line seen before kickoff. It used to be the first,
+    # but from 11 Dec 2026 priced fixtures are re-read, and tips priced on a
+    # two-day-old line (Liverpool 56.5 when Chance offered 57.5) cannot be bet.
+    # Other lines stay in the table as line-movement history.
     rows = query("""
         SELECT * FROM (
             SELECT DISTINCT ON (l.match_id, l.bookmaker)
@@ -854,7 +855,16 @@ def _line_rows(want=None):
                               WHERE a.match_id = l.match_id
                                 AND a.kickoff <> m.kickoff
                                 AND l.captured_at <= a.kickoff)
-            ORDER BY l.match_id, l.bookmaker, l.captured_at ASC NULLS LAST, l.line
+            ORDER BY l.match_id, l.bookmaker,
+                     -- the line a placed bet was made at, if there is one
+                     EXISTS (SELECT 1 FROM pl_advice pa
+                             WHERE pa.match_id = l.match_id
+                               AND pa.bookmaker = l.bookmaker AND pa.placed
+                               AND pa.team_id = l.team_id
+                               AND pa.line = l.line) DESC,
+                     -- otherwise the latest line seen before kickoff
+                     (l.captured_at < m.kickoff) DESC,
+                     l.last_seen DESC NULLS LAST, l.line
         ) first_lines
         ORDER BY kickoff DESC
     """, {"cs": comps})

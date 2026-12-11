@@ -230,6 +230,13 @@ def upcoming_fixtures(db, hours, skip_priced=False, retry_all=False):
             WHERE m.kickoff BETWEEN now() AND now() + (%s * INTERVAL '1 hour')
               AND (NOT %s OR NOT EXISTS (SELECT 1 FROM pl_possession_line l
                               WHERE l.match_id = m.match_id
+                                -- Only a FRESH line counts as priced. Lines
+                                -- move (Liverpool 56.5 -> 57.5 over two days),
+                                -- and a fixture never re-read kept advice on a
+                                -- line Chance no longer offered.
+                                AND l.last_seen > (now() AT TIME ZONE 'UTC') - CASE
+                                    WHEN m.kickoff < now() + INTERVAL '24 hours'
+                                    THEN INTERVAL '5 hours' ELSE INTERVAL '11 hours' END
                                 -- A line priced for a date the match no longer
                                 -- kicks off at is void: Levante v Athletic was
                                 -- suspended on 16 Sep 2026 and replayed on
@@ -423,8 +430,9 @@ def main():
     ap.add_argument("--dry-run", action="store_true",
                     help="show which matches would be scraped, spend nothing")
     ap.add_argument("--skip-priced", action="store_true",
-                    help="ignore fixtures whose odds are already recorded, so "
-                         "a repeat run only pays for what is missing")
+                    help="ignore fixtures whose line was read recently (5 h "
+                         "within a day of kickoff, 11 h before that), so a "
+                         "repeat run pays only for what is missing or stale")
     ap.add_argument("--retry-all", action="store_true",
                     help="also re-read fixtures parked after repeated empty "
                          "reads, which normally wait until kickoff is near")

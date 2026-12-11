@@ -712,7 +712,10 @@ class Database:
                f"WHERE %s::timestamp > (now() AT TIME ZONE 'UTC') "
                f"ON CONFLICT (match_id, bookmaker) DO UPDATE SET {sets}, "
                f"advised_at = NOW() "
-               f"WHERE pl_advice.kickoff > (now() AT TIME ZONE 'UTC') "
+               f"WHERE (pl_advice.kickoff > (now() AT TIME ZONE 'UTC') "
+               # A placed tip is the bet actually made: its line and price
+               # stay as they were when it was placed, even as the market moves.
+               f"       AND NOT COALESCE(pl_advice.placed, FALSE)) "
                # ...or the stored advice belongs to a kickoff that no longer
                # exists. A postponed match keeps its old advice row, whose
                # kickoff is in the past, and the lock would otherwise refuse
