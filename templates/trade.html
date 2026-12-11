@@ -6,7 +6,7 @@
    Admin only. Nothing here is recalculated: the page shows what the scanner saw. #}
 
 {% macro px(v) -%}
-  {%- if v is none -%}-{%- elif v >= 1000 -%}{{ '{:,.0f}'.format(v) }}{%- elif v >= 1 -%}{{ '%.2f'|format(v) }}{%- else -%}{{ '%.4f'|format(v) }}{%- endif -%}
+  {%- if v is none -%}-{%- elif v >= 1000 -%}{{ '{:,.0f}'.format(v) }}{%- elif v >= 10 -%}{{ '%.2f'|format(v) }}{%- else -%}{{ '%.4f'|format(v) }}{%- endif -%}
 {%- endmacro %}
 
 {% macro biaschip(b) -%}
@@ -70,7 +70,7 @@
       <tbody>
       {% for r in hv %}
         <tr class="advised">
-          <td class="l"><strong>{{ r.name }}</strong>{% if not r.crypto %} <span class="muted" style="font-size:11px">{{ _("stock") }}</span>{% endif %}</td>
+          <td class="l"><strong>{{ r.name }}</strong>{% if r.kind == 'stock' %} <span class="muted" style="font-size:11px">{{ _("stock") }}</span>{% elif r.kind == 'fx' %} <span class="muted" style="font-size:11px">{{ _("forex") }}</span>{% endif %}</td>
           <td class="num"><strong>{{ '%+d'|format(r.score) }}</strong></td>
           <td class="num">{{ px(r.price) }}</td>
           <td class="l muted">{{ _(r.trend) }}</td>
@@ -110,7 +110,7 @@
         <tr><td class="l"><strong>{{ r.name }}</strong></td><td class="l muted" colspan="11" style="font-size:12px">{{ r.error }}</td></tr>
         {% else %}
         <tr class="{{ 'advised' if r.bias == 'Long setup' }}">
-          <td class="l"><strong>{{ r.name }}</strong>{% if not r.crypto %} <span class="muted" style="font-size:11px">{{ _("stock") }}</span>{% endif %}</td>
+          <td class="l"><strong>{{ r.name }}</strong>{% if r.kind == 'stock' %} <span class="muted" style="font-size:11px">{{ _("stock") }}</span>{% elif r.kind == 'fx' %} <span class="muted" style="font-size:11px">{{ _("forex") }}</span>{% endif %}</td>
           <td class="l">{{ biaschip(r.bias) }}</td>
           <td class="num"><strong>{{ '%+d'|format(r.score) }}</strong></td>
           <td class="num">{{ px(r.price) }}</td>

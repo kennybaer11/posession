@@ -124,4 +124,5 @@ CS = {
     "prices in EUR": "ceny v EUR",
     "prices in USD": "ceny v USD",
     "converted from USD at the rate of the scan": "převedeno z USD kurzem v době skenu",
+    "forex": "měna",
 }

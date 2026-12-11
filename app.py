@@ -2448,8 +2448,14 @@ def _trade_ready():
 
 
 def _trade_name(ticker):
-    """BTC-USD -> BTC, SUI20947-USD -> SUI; stocks unchanged."""
+    """BTC-USD -> BTC, SUI20947-USD -> SUI, EURUSD=X -> EUR/USD; stocks unchanged."""
+    if ticker.endswith("=X"):
+        return f"{ticker[:3]}/{ticker[3:6]}"
     return ticker[:-4].rstrip("0123456789") if ticker.endswith("-USD") else ticker
+
+
+def _trade_kind(ticker):
+    return "fx" if ticker.endswith("=X") else "crypto" if ticker.endswith("-USD") else "stock"
 
 
 def _trade_eur(r):
@@ -2458,6 +2464,9 @@ def _trade_eur(r):
     (a scan from before the rate was recorded stays in dollars)."""
     r = dict(r)
     fx = r.get("eur_per_usd")
+    if _trade_kind(r["ticker"]) == "fx":
+        r["eur"] = True  # a currency pair is shown as its exchange rate
+        return r
     if fx:
         for k in ("price", "stop", "target"):
             if r.get(k) is not None:
@@ -2512,10 +2521,10 @@ def trade():
                                                 ORDER BY error IS NOT NULL, score DESC, ticker""", (tf,))]
         for r in rows:
             r["name"] = _trade_name(r["ticker"])
-            r["crypto"] = r["ticker"].endswith("-USD")
+            r["kind"] = _trade_kind(r["ticker"])
         scanned = max((r["scanned_at"] for r in rows), default=None)
         open_trades = _trade_open()
-    priced = [r for r in rows if r["price"] is not None]
+    priced = [r for r in rows if r["price"] is not None and r["kind"] != "fx"]
     eur = bool(priced) and all(r["eur"] for r in priced)
     fx = priced[0]["eur_per_usd"] if eur else None
     return render_template("trade.html", tf=tf, intervals=TRADE_INTERVALS, rows=rows,

@@ -6,7 +6,7 @@
    project's journal.py. Admin only. #}
 
 {% macro px(v) -%}
-  {%- if v is none -%}-{%- elif v >= 1000 -%}{{ '{:,.0f}'.format(v) }}{%- elif v >= 1 -%}{{ '%.2f'|format(v) }}{%- else -%}{{ '%.4f'|format(v) }}{%- endif -%}
+  {%- if v is none -%}-{%- elif v >= 1000 -%}{{ '{:,.0f}'.format(v) }}{%- elif v >= 10 -%}{{ '%.2f'|format(v) }}{%- else -%}{{ '%.4f'|format(v) }}{%- endif -%}
 {%- endmacro %}
 
 {% macro signed(v, places=2) -%}
