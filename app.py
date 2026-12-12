@@ -322,7 +322,7 @@ def _members():
     local = not DEPLOYED and not app.config.get("STATIC_EXPORT")
     return {"members": local or bool(session.get("admin")),
             # Which sport's categories the second menu row shows.
-            "section": next((s for s in ("tennis", "esport", "basketball", "trade")
+            "section": next((s for s in ("tennis", "esport", "basketball", "volleyball", "trade")
                              if (request.endpoint or "").startswith(s)), "football")}
 
 
@@ -2430,6 +2430,77 @@ def import_odds_parse_text(text):
         return io_mod.parse(str(tmp))
     finally:
         tmp.unlink(missing_ok=True)
+
+
+# -- volleyball: correct scores and set handicaps (the vb tracker on the admin's
+# PC, C:\Users\kenny\vb\tracker). Twice a day it reads OddsPortal's Czech
+# bookmaker prices, logs a tip when a price beats the historical fair odds by 8%,
+# settles past tips with the closing price, and push_db.py mirrors it all into
+# vb.tip. Paper trading: nothing here is recomputed or bet.
+
+VOLLEYBALL_BOOKS = {"iFortuna.cz": "Fortuna", "Tipsport.cz": "Tipsport",
+                    "Chance.cz": "Chance", "Betano.cz": "Betano"}
+
+
+@app.route("/volleyball")
+def volleyball():
+    """The volleyball tips still open, under the record's totals."""
+    return _volleyball_page("tips")
+
+
+@app.route("/volleyball/results")
+def volleyball_results():
+    """The settled volleyball tips."""
+    return _volleyball_page("results")
+
+
+def _volleyball_bet(r):
+    """The tip in plain words: who wins by what. CS selections and AH lines are
+    stored from the home side's view, as OddsPortal lists them."""
+    home, _sep, away = r["match"].partition(" - ")
+    if r["market"] == "CS":
+        h, a = (int(x) for x in r["sel"].split(":"))
+        return f"{home} {h}:{a}" if h > a else f"{away} {a}:{h}"
+    side, line = r["sel"].split(" ")
+    team = home if side == "home" else away
+    return f"{team} {float(line):+.1f}"
+
+
+def _volleyball_page(view):
+    import model as m
+    if not one("SELECT to_regclass('vb.tip') AS t")["t"]:
+        rows = []
+    else:
+        rows = query("""
+            SELECT t.*, t.price::float AS o, t.fair::float AS f, t.p::float AS pr, t.ev::float AS e,
+                   t.pnl::float AS pl, t.close_same::float AS cs, t.clv_same::float AS clv
+              FROM vb.tip t ORDER BY t.kickoff DESC, t.match, t.key""")
+    now = datetime.now(timezone.utc)
+    upcoming, settled, void = [], [], []
+    for r in rows:
+        r = dict(r)
+        r["bet"] = _volleyball_bet(r)
+        r["mkt"] = "cs" if r["market"] == "CS" else "ah"
+        r["bk"] = VOLLEYBALL_BOOKS.get(r["book"], r["book"])
+        r["href"] = ("https://www.oddsportal.com" + r["url"]) if r["url"] else None
+        if r["status"] == "void":
+            void.append(r)
+        elif r["status"] == "settled":
+            settled.append(r)
+        else:
+            r["started"] = r["kickoff"] <= now
+            upcoming.append(r)
+    upcoming.sort(key=lambda r: (r["kickoff"], r["match"], r["key"]))
+    n = len(settled)
+    pnl = sum(r["pl"] for r in settled)
+    clvs = [r["clv"] for r in settled if r["clv"] is not None]
+    totals = {"bets": n, "won": sum(1 for r in settled if r["won"]), "pnl": pnl,
+              "roi": pnl / n if n else None, "open": len(upcoming),
+              "clv": sum(clvs) / len(clvs) if clvs else None, "clv_n": len(clvs),
+              "beat": sum(1 for c in clvs if c > 0) / len(clvs) if clvs else None}
+    call = m.verdict([(bool(r["won"]), r["o"]) for r in settled])
+    return render_template("volleyball.html", view=view, upcoming=upcoming, settled=settled,
+                           void=void, totals=totals, verdict=call)
 
 
 # -- trade: stock and crypto setups and the trade journal (the trade project,

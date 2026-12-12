@@ -16,6 +16,7 @@
     <a href="{{ url_for('tennis') }}" class="{{ 'on' if section == 'tennis' }}">{{ _("Tennis") }}</a>
     <a href="{{ url_for('esport') }}" class="{{ 'on' if section == 'esport' }}">{{ _("E-sport") }}</a>
     <a href="{{ url_for('basketball') }}" class="{{ 'on' if section == 'basketball' }}">{{ _("Basketball") }}</a>
+    <a href="{{ url_for('volleyball') }}" class="{{ 'on' if section == 'volleyball' }}">{{ _("Volleyball") }}</a>
     {% if members %}<a href="{{ url_for('trade') }}" class="{{ 'on' if section == 'trade' }}">{{ _("Trade") }}</a>{% endif %}
   </nav>
   {% if not config.STATIC_EXPORT %}
@@ -33,10 +34,13 @@
   {% endif %}
 </header>
 {% if members %}
-<nav class="subnav" aria-label="{{ {'football': _('Football'), 'tennis': _('Tennis'), 'esport': _('E-sport'), 'basketball': _('Basketball'), 'trade': _('Trade')}[section] }}">
+<nav class="subnav" aria-label="{{ {'football': _('Football'), 'tennis': _('Tennis'), 'esport': _('E-sport'), 'basketball': _('Basketball'), 'volleyball': _('Volleyball'), 'trade': _('Trade')}[section] }}">
   {% if section == 'trade' %}
     <a href="{{ url_for('trade') }}"         class="{{ 'on' if request.endpoint == 'trade' }}">{{ _("Signals") }}</a>
     <a href="{{ url_for('trade_journal') }}" class="{{ 'on' if request.endpoint == 'trade_journal' }}">{{ _("Journal") }}</a>
+  {% elif section == 'volleyball' %}
+    <a href="{{ url_for('volleyball') }}"         class="{{ 'on' if request.endpoint == 'volleyball' }}">{{ _("Tips") }}</a>
+    <a href="{{ url_for('volleyball_results') }}" class="{{ 'on' if request.endpoint == 'volleyball_results' }}">{{ _("Results") }}</a>
   {% elif section == 'basketball' %}
     <a href="{{ url_for('basketball') }}"         class="{{ 'on' if request.endpoint == 'basketball' }}">{{ _("Tips") }}</a>
     <a href="{{ url_for('basketball_results') }}" class="{{ 'on' if request.endpoint == 'basketball_results' }}">{{ _("Results") }}</a>

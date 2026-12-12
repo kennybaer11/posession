@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Volleyball") }} &middot; {{ site_name }}{% endblock %}
+{% block heading %}{{ _("Volleyball results") if view == 'results' else _("Volleyball tips") }}{% endblock %}
+
+{# Paper-trading record of the vb tracker (vb.tip). Same tiles and verdict as
+   basketball.html; no stakes and no placed ticks while it is unproven. #}
+
+{% macro market(r) -%}
+  {{ _("Correct score") if r.mkt == 'cs' else _("Set handicap") }}{% if r.beach %} &middot; {{ _("beach") }}{% endif %}
+{%- endmacro %}
+
+{% macro matchname(r) -%}
+  {%- if r.href -%}<a href="{{ r.href }}" target="_blank" rel="noopener" title="{{ _('Open the match on OddsPortal') }}">{{ r.match }}</a>
+  {%- else -%}{{ r.match }}{%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+
+<div class="tiles" style="margin-bottom:22px">
+  <div class="tile"><div class="v num">{{ totals.bets }}</div><div class="k">{{ _("Tips, settled") }}{% if totals.open %} &middot; {{ totals.open }} {{ _("open") }}{% endif %}</div></div>
+  <div class="tile"><div class="v num">{{ totals.won }}{% if totals.bets %} <span class="muted" style="font-size:14px">({{ '%.0f%%'|format(100 * totals.won / totals.bets) }})</span>{% endif %}</div><div class="k">{{ _("Won") }}</div></div>
+  <div class="tile">
+    <div class="v num {{ 'good' if totals.pnl > 0 else ('bad' if totals.pnl < 0 else '') }}">{{ '%+.2f'|format(totals.pnl) }}</div>
+    <div class="k">{{ _("P/L, 1 unit each") }}</div>
+  </div>
+  <div class="tile">
+    <div class="v num {{ 'good' if (totals.roi or 0) > 0 else ('bad' if (totals.roi or 0) < 0 else '') }}">{{ '%+.1f%%'|format(100 * totals.roi) if totals.roi is not none else '-' }}</div>
+    <div class="k">{{ _("ROI, 1 unit each") }}</div>
+  </div>
+  <div class="tile">
+    <div class="v num {{ 'good' if (totals.clv or 0) > 0 else ('bad' if (totals.clv or 0) < 0 else '') }}">{{ '%+.1f%%'|format(100 * totals.clv) if totals.clv is not none else '-' }}</div>
+    <div class="k">{{ _("Average CLV") }}{% if totals.beat is not none %}<br>{{ _("beat the close") }}: {{ '%.0f%%'|format(100 * totals.beat) }} ({{ totals.clv_n }}){% endif %}</div>
+  </div>
+</div>
+
+{% if totals.bets %}
+<div class="note" style="border-left-color: {{ 'var(--good)' if verdict.ready else 'var(--warn)' }}">
+  <strong>{{ _('Beating the market by more than luck explains.') if verdict.ready else _('Not yet distinguishable from luck.') }}</strong>
+  {% trans wins=verdict.wins, n=verdict.n, be='%.0f%%'|format(verdict.breakeven * 100), z='%.1f'|format(verdict.z) %}{{ wins }} of {{ n }} won against a breakeven of
+  {{ be }}, {{ z }} standard errors from it. At correct-score prices this takes several
+  hundred settled tips; the closing-line value tile says sooner whether the prices were
+  genuinely good.{% endtrans %}
+</div>
+{% else %}
+<div class="note" style="border-left-color: var(--warn)">
+  <strong>{{ _("Paper trading, not yet proven.") }}</strong>
+  {% trans %}The volleyball tips started on 12 Dec 2026 and are not bets. The historical study
+  found no systematic edge at Czech bookmakers on average, only occasional outliers; this record
+  shows whether those outliers are worth betting. Read the closing-line value first: it needs
+  about 100 tips, profit needs 500 or more.{% endtrans %}
+</div>
+{% endif %}
+
+{% if view == 'tips' %}
+<div class="panel">
+  <h2>{{ _("Upcoming") }} <span class="sub">&mdash; {{ _("logged at 10:00 and 16:00, settled after the match") }}</span></h2>
+  {% if upcoming %}
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th class="l">{{ _("Bet") }}</th><th class="l">{{ _("Match") }}</th><th class="l">{{ _("Market") }}</th>
+            <th>{{ _("Odds") }}</th><th title="{{ _('From the historical tables, margin taken out') }}">{{ _("Fair") }}</th><th>{{ _("Edge") }}</th>
+            <th class="l">{{ _("Start") }}</th><th class="l">{{ _("League") }}</th><th class="l">{{ _("Bookmaker") }}</th>
+            <th class="l">{{ _("Logged") }}</th></tr>
+      </thead>
+      <tbody>
+        {% for r in upcoming %}
+        <tr class="advised">
+          <td class="l"><span class="chip ok">{{ r.bet }}</span></td>
+          <td class="l">{{ matchname(r) }}</td>
+          <td class="l">{{ market(r) }}</td>
+          <td class="num"><strong>{{ '%.2f'|format(r.o) }}</strong></td>
+          <td class="num muted">{{ '%.2f'|format(r.f) if r.f else '-' }}</td>
+          <td class="num good">{{ '%+.1f%%'|format(r.e * 100) if r.e is not none else '-' }}</td>
+          <td class="l muted">{{ r.kickoff|dt('%d %b %H:%M') }}{% if r.started %} <span class="chip">{{ _("started") }}</span>{% endif %}</td>
+          <td class="l muted">{{ r.league or '' }}</td>
+          <td class="l">{{ r.bk }}</td>
+          <td class="l muted" style="font-size:12px">{{ r.created|dt('%d %b %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">{{ _("No open tip. New ones appear after the next collection, at 10:00 or 16:00.") }}</div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if view == 'results' %}
+<div class="panel">
+  <h2>{{ _("Settled") }}</h2>
+  {% if settled %}
+  <div class="tablewrap">
+    <table class="sortable">
+      <thead>
+        <tr><th class="l">{{ _("Result") }}</th><th class="l">{{ _("Match") }}</th><th class="l">{{ _("Market") }}</th><th class="l">{{ _("Bet") }}</th>
+            <th>{{ _("Actual") }}</th><th>{{ _("Odds") }}</th><th>{{ _("P/L") }}</th>
+            <th title="{{ _('The same bookmaker at the start') }}">{{ _("Closing odds") }}</th><th>{{ _("CLV") }}</th>
+            <th class="l">{{ _("Start") }}</th><th class="l">{{ _("League") }}</th><th>{{ _("Edge") }}</th><th class="l">{{ _("Bookmaker") }}</th></tr>
+      </thead>
+      <tbody>
+        {% for r in settled %}
+        <tr>
+          <td class="l">{% if r.won %}<span class="chip ok">&#10003; {{ _("won") }}</span>{% else %}<span class="chip no">&#10007; {{ _("lost") }}</span>{% endif %}</td>
+          <td class="l">{{ matchname(r) }}</td>
+          <td class="l">{{ market(r) }}</td>
+          <td class="l">{{ r.bet }}</td>
+          <td class="num"><strong>{{ r.score or '' }}</strong></td>
+          <td class="num">{{ '%.2f'|format(r.o) }}</td>
+          <td class="num {{ 'good' if r.pl > 0 else 'bad' }}">{{ '%+.2f'|format(r.pl) }}</td>
+          <td class="num muted">{{ '%.2f'|format(r.cs) if r.cs else '-' }}</td>
+          <td class="num {{ 'good' if (r.clv or 0) > 0 else ('bad' if (r.clv or 0) < 0 else 'muted') }}">{{ '%+.1f%%'|format(100 * r.clv) if r.clv is not none else '-' }}</td>
+          <td class="l muted" data-v="{{ r.kickoff.timestamp() }}">{{ r.kickoff|dt('%d %b %H:%M') }}</td>
+          <td class="l muted">{{ r.league or '' }}</td>
+          <td class="num muted">{{ '%+.1f%%'|format(r.e * 100) if r.e is not none else '-' }}</td>
+          <td class="l">{{ r.bk }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">{{ _("No tip has settled yet.") }}</div>
+  {% endif %}
+</div>
+
+{% if void %}
+<div class="panel">
+  <h2>{{ _("Void") }} <span class="sub">&mdash; {{ _("cancelled or no result; not counted") }}</span></h2>
+  <ul>
+    {% for r in void %}<li>{{ r.kickoff|dt('%d %b') }} &middot; {{ r.match }} &middot; {{ market(r) }} &middot; {{ r.bet }} @ {{ '%.2f'|format(r.o) }} &middot; {{ r.bk }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endif %}
+
+<div class="note">
+  <strong>{{ _("How a tip is chosen.") }}</strong>
+  {% trans %}Twice a day the tracker reads OddsPortal's prices from the Czech bookmakers
+  (Tipsport, Fortuna, Chance, Betano) for today's and tomorrow's indoor and beach matches. The
+  match-winner odds, margin taken out, give the favourite's chance; historical tables built from
+  past seasons turn that into a chance for every exact score (3:0, 3:1, 3:2 ...), and so for every
+  set handicap. A tip is a correct-score or set-handicap price at least 8% above those fair odds,
+  at most 10.0, from a match at least two bookmakers price. A 3:0 score and the same team's -2.5
+  sets are one bet: only the better price is kept.{% endtrans %}
+  <br><br>
+  {% trans %}<strong>Closing-line value (CLV)</strong> compares the tip's price with the same
+  bookmaker's price when the match started. Consistently beating the close is the earliest sign
+  of a real edge, long before the profit can say so.{% endtrans %}
+</div>
+
+{% endblock %}

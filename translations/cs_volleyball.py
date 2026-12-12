@@ -1,0 +1,47 @@
+"""Czech for the volleyball pages (volleyball.html)."""
+CS = {
+    "Volleyball": "Volejbal",
+    "Volleyball tips": "Tipy na volejbal",
+    "Volleyball results": "Výsledky tipů na volejbal",
+    "Correct score": "Přesný výsledek",
+    "Set handicap": "Handicap setů",
+    "beach": "plážový",
+    "Open the match on OddsPortal": "Otevřít zápas na OddsPortalu",
+    "open": "otevřené",
+    "Average CLV": "Průměrné CLV",
+    "beat the close": "lepší než závěr",
+    "Fair": "Férový",
+    "From the historical tables, margin taken out": "Z historických tabulek, bez marže",
+    "Logged": "Zapsáno",
+    "Closing odds": "Závěrečný kurz",
+    "CLV": "CLV",
+    "The same bookmaker at the start": "Stejná sázková kancelář při začátku zápasu",
+    "logged at 10:00 and 16:00, settled after the match":
+        "zapisuje se v 10:00 a 16:00, vyhodnocuje po zápase",
+    "No open tip. New ones appear after the next collection, at 10:00 or 16:00.":
+        "Žádný otevřený tip. Nové přibudou při dalším sběru v 10:00 nebo 16:00.",
+    "cancelled or no result; not counted": "zrušeno nebo bez výsledku; nezapočítává se",
+    "Paper trading, not yet proven.": "Jen na papíře, zatím neověřeno.",
+    "How a tip is chosen.": "Jak se tip vybírá.",
+    "%(wins)s of %(n)s won against a breakeven of %(be)s, %(z)s standard errors from it. At correct-score prices this takes several hundred settled tips; the closing-line value tile says sooner whether the prices were genuinely good.":
+        "Vyhráno %(wins)s z %(n)s proti hranici návratnosti %(be)s, %(z)s směrodatné chyby od ní. "
+        "U kurzů na přesný výsledek to chce několik set vyhodnocených tipů; dlaždice CLV dřív "
+        "ukáže, jestli byly kurzy opravdu dobré.",
+    "The volleyball tips started on 12 Dec 2026 and are not bets. The historical study found no systematic edge at Czech bookmakers on average, only occasional outliers; this record shows whether those outliers are worth betting. Read the closing-line value first: it needs about 100 tips, profit needs 500 or more.":
+        "Tipy na volejbal začaly 12. 12. 2026 a nejsou to sázky. Historická studie nenašla u českých "
+        "sázkových kanceláří v průměru žádnou soustavnou výhodu, jen občasné odchylky; tento záznam "
+        "ukáže, jestli se na ně vyplatí sázet. Nejdřív sledujte CLV: potřebuje asi 100 tipů, zisk "
+        "500 a více.",
+    "Twice a day the tracker reads OddsPortal's prices from the Czech bookmakers (Tipsport, Fortuna, Chance, Betano) for today's and tomorrow's indoor and beach matches. The match-winner odds, margin taken out, give the favourite's chance; historical tables built from past seasons turn that into a chance for every exact score (3:0, 3:1, 3:2 ...), and so for every set handicap. A tip is a correct-score or set-handicap price at least 8%% above those fair odds, at most 10.0, from a match at least two bookmakers price. A 3:0 score and the same team's -2.5 sets are one bet: only the better price is kept.":
+        "Dvakrát denně tracker načte z OddsPortalu kurzy českých sázkových kanceláří (Tipsport, "
+        "Fortuna, Chance, Betano) na dnešní a zítřejší halové i plážové zápasy. Kurzy na vítěze "
+        "zápasu bez marže dají šanci favorita; historické tabulky z minulých sezon z ní spočítají "
+        "šanci každého přesného výsledku (3:0, 3:1, 3:2 ...), a tím i každého handicapu setů. Tip je "
+        "kurz na přesný výsledek nebo handicap setů aspoň o 8 %% nad férovým kurzem, nejvýš 10,0, "
+        "u zápasu, který vypisují aspoň dvě kanceláře. Výsledek 3:0 a −2,5 setu stejného týmu jsou "
+        "jedna sázka: zůstává jen lepší kurz.",
+    "<strong>Closing-line value (CLV)</strong> compares the tip's price with the same bookmaker's price when the match started. Consistently beating the close is the earliest sign of a real edge, long before the profit can say so.":
+        "<strong>Closing-line value (CLV)</strong> porovnává kurz tipu s kurzem stejné kanceláře při "
+        "začátku zápasu. Soustavně lepší kurz než závěrečný je nejdřívější známka skutečné výhody, "
+        "dlouho předtím, než to ukáže zisk.",
+}
