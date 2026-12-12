@@ -2439,7 +2439,8 @@ def import_odds_parse_text(text):
 # vb.tip. Paper trading: nothing here is recomputed or bet.
 
 VOLLEYBALL_BOOKS = {"iFortuna.cz": "Fortuna", "Tipsport.cz": "Tipsport",
-                    "Chance.cz": "Chance", "Betano.cz": "Betano"}
+                    "Chance.cz": "Chance", "Betano.cz": "Betano",
+                    "Sazka": "SazkaBet"}
 
 
 @app.route("/volleyball")

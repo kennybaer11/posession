@@ -1,7 +1,7 @@
 // Volleyball tip collector. Run inside an https://www.oddsportal.com page (built-in browser).
 // Starts in the background; poll window.__vb.done, then read JSON.stringify(window.__vb.tips).
 (function () {
-  const S = (window.__vb = { done: false, log: [], tips: [], scanned: 0, withMarkets: 0, err: null });
+  const S = (window.__vb = { done: false, log: [], tips: [], matches: [], scanned: 0, withMarkets: 0, err: null });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const EV_MIN = 0.08, MAX_PRICE = 10, MIN_BOOKS = 2;
 
@@ -58,12 +58,36 @@
         const km = t0.match(/(\d{1,2} \w{3} \d{4}),\s*\n+\s*(\d\d:\d\d)/);
         const kick = km ? new Date(km[1] + ' ' + km[2]) : null;
         if (!kick || isNaN(kick) || kick.getTime() < Date.now() + 10 * 60000) continue; // started or starting
-        const head = t0.split('\n').filter(Boolean);
-        const league = head[1] || '';
-        const match = (head[2] || '') + ' - ' + (head[4] || '');
+        // Header: [breadcrumb "Home > Volleyball > Germany > 1. Bundesliga >" "Home - Away",]
+        // "Home", "-", "Away". The breadcrumb shows in some layouts (headless) and not others,
+        // so find the teams by the lone "-" and take the league from the line above them.
+        const head = t0.split('\n').map((x) => x.trim()).filter(Boolean);
+        const j = head.findIndex((x, i) => i > 0 && head[i + 1] === '-' && head[i + 2]);
+        if (j < 0) continue;
+        const home = head[j], away = head[j + 2];
+        let k = j - 1;
+        while (k >= 0 && (head[k] === '>' || head[k] === home + ' - ' + away)) k--;
+        const league = k >= 0 ? head[k] : '';
+        const match = home + ' - ' + away;
         S.scanned++;
         const books = [...sec().matchAll(new RegExp(BOOK + '\\t\\n+([\\d.]+)\\n+\\t\\n+([\\d.]+)', 'g'))].map((x) => [x[1], +x[2], +x[3]]);
         if (books.length < MIN_BOOKS) continue;
+        // Every priced indoor match, for bookmakers OddsPortal does not show (job.py adds
+        // SazkaBet's set handicaps): the fair chance of each handicap, home view.
+        {
+          const s0 = books.reduce((s, b) => s + 1 / b[1], 0), a0 = books.reduce((s, b) => s + 1 / b[2], 0);
+          const pH0 = s0 / (s0 + a0), fav0 = pH0 >= 0.5, pf0 = fav0 ? pH0 : 1 - pH0;
+          const rec = { id, url: m.h, kickoff: kick.toISOString(), league, match, beach: m.beach, pH: +pH0.toFixed(3), mlBooks: books, ah: null };
+          if (!m.beach && pf0 <= TI.pmax) {
+            const D0 = interp(TI, pf0), P0 = {};
+            for (const [k, v] of Object.entries(D0)) { const [a, b] = k.split(':'); P0[fav0 ? k : b + ':' + a] = v; }
+            const g0 = (k) => P0[k] || 0;
+            const hw2 = g0('3:0'), aw2 = g0('0:3'), hw1 = g0('3:0') + g0('3:1'), aw1 = g0('0:3') + g0('1:3');
+            rec.ah = { 'home -2.5': hw2, 'home -1.5': hw1, 'home +1.5': 1 - aw1, 'home +2.5': 1 - aw2,
+                       'away -2.5': aw2, 'away -1.5': aw1, 'away +1.5': 1 - hw1, 'away +2.5': 1 - hw2 };
+          }
+          S.matches.push(rec);
+        }
         f.contentWindow.location.hash = '#' + id + ':CS;2';
         const cs = {}; await waitFor(() => { const mm = [...sec().matchAll(/\n(\d:\d)\n\d+\n\t\n\n([\d.]+)/g)]; mm.forEach((x) => (cs[x[1]] = +x[2])); return mm.length; }, 10);
         f.contentWindow.location.hash = '#' + id + ':AH;2';

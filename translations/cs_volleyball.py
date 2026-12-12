@@ -32,13 +32,14 @@ CS = {
         "sázkových kanceláří v průměru žádnou soustavnou výhodu, jen občasné odchylky; tento záznam "
         "ukáže, jestli se na ně vyplatí sázet. Nejdřív sledujte CLV: potřebuje asi 100 tipů, zisk "
         "500 a více.",
-    "Twice a day the tracker reads OddsPortal's prices from the Czech bookmakers (Tipsport, Fortuna, Chance, Betano) for today's and tomorrow's indoor and beach matches. The match-winner odds, margin taken out, give the favourite's chance; historical tables built from past seasons turn that into a chance for every exact score (3:0, 3:1, 3:2 ...), and so for every set handicap. A tip is a correct-score or set-handicap price at least 8%% above those fair odds, at most 10.0, from a match at least two bookmakers price. A 3:0 score and the same team's -2.5 sets are one bet: only the better price is kept.":
+    "Twice a day the tracker reads OddsPortal's prices from the Czech bookmakers (Tipsport, Fortuna, Chance, Betano) for today's and tomorrow's indoor and beach matches. The match-winner odds, margin taken out, give the favourite's chance; historical tables built from past seasons turn that into a chance for every exact score (3:0, 3:1, 3:2 ...), and so for every set handicap. A tip is a correct-score or set-handicap price at least 8%% above those fair odds, at most 10.0, from a match at least two bookmakers price. SazkaBet, which OddsPortal does not show, adds its set handicaps from its own site, judged against the same fair odds. A 3:0 score and the same team's -2.5 sets are one bet: only the better price is kept.":
         "Dvakrát denně tracker načte z OddsPortalu kurzy českých sázkových kanceláří (Tipsport, "
         "Fortuna, Chance, Betano) na dnešní a zítřejší halové i plážové zápasy. Kurzy na vítěze "
         "zápasu bez marže dají šanci favorita; historické tabulky z minulých sezon z ní spočítají "
         "šanci každého přesného výsledku (3:0, 3:1, 3:2 ...), a tím i každého handicapu setů. Tip je "
         "kurz na přesný výsledek nebo handicap setů aspoň o 8 %% nad férovým kurzem, nejvýš 10,0, "
-        "u zápasu, který vypisují aspoň dvě kanceláře. Výsledek 3:0 a −2,5 setu stejného týmu jsou "
+        "u zápasu, který vypisují aspoň dvě kanceláře. SazkaBet, který OddsPortal neukazuje, přidává "
+        "handicapy setů ze svého webu, posuzované proti stejnému férovému kurzu. Výsledek 3:0 a −2,5 setu stejného týmu jsou "
         "jedna sázka: zůstává jen lepší kurz.",
     "<strong>Closing-line value (CLV)</strong> compares the tip's price with the same bookmaker's price when the match started. Consistently beating the close is the earliest sign of a real edge, long before the profit can say so.":
         "<strong>Closing-line value (CLV)</strong> porovnává kurz tipu s kurzem stejné kanceláře při "

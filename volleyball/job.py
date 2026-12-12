@@ -28,6 +28,9 @@ import psycopg
 from psycopg.types.json import Jsonb
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sazka  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 START = "https://www.oddsportal.com/volleyball/"
 
@@ -61,6 +64,46 @@ def run_script(page, name, result_var, timeout_s, log):
     return page.evaluate(f"window.{result_var}")
 
 
+def connect():
+    """A fresh autocommit cursor. Neon drops a connection left idle through a
+    10-20 minute scan, so each write phase opens its own."""
+    return psycopg.connect(os.environ["DATABASE_URL"], autocommit=True).cursor()
+
+
+def same_bet(t):
+    """One key per outcome: a 3:0 correct score is the same bet as -2.5 sets."""
+    sel = t["sel"]
+    if sel in ("3:0", "home -2.5"):
+        sel = "H0"
+    elif sel in ("0:3", "away -2.5"):
+        sel = "A0"
+    return f"{t['id']}|{sel}"
+
+
+def merge(op_tips, sz_tips, cur):
+    """OddsPortal's tips and SazkaBet's, one per outcome at the better price, and
+    none for an outcome an earlier run already logged."""
+    best = {}
+    for t in op_tips:
+        best[same_bet(t)] = t
+    for s in sz_tips:
+        k = same_bet(s)
+        t = best.get(k)
+        if t is None:
+            best[k] = s
+        elif s["price"] > t["price"]:
+            s["allBooks"] = (t.get("allBooks") or []) + s["allBooks"]
+            best[k] = s
+        else:
+            t["allBooks"] = (t.get("allBooks") or []) + s["allBooks"]
+    ids = sorted({t["id"] for t in best.values()})
+    logged = set()
+    if ids:
+        cur.execute("SELECT event_id, sel FROM vb.tip WHERE event_id = ANY(%s)", (ids,))
+        logged = {same_bet({"id": i, "sel": sel}) for i, sel in cur.fetchall()}
+    return [t for k, t in best.items() if k not in logged]
+
+
 def open_start(page):
     page.goto(START, wait_until="domcontentloaded", timeout=90000)
     page.wait_for_timeout(4000)
@@ -79,8 +122,7 @@ def main():
     if os.environ.get("VB_SETUP_LOG"):
         log += os.environ["VB_SETUP_LOG"].splitlines()[-20:]
     scanned = with_markets = new_tips = settled = 0
-    conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
-    cur = conn.cursor()
+    cur = connect()
     cur.execute(SCHEMA)
     try:
         with sync_playwright() as p:
@@ -99,6 +141,7 @@ def main():
                 page.evaluate("p => { window.__vbPending = p; }", pending)
                 res = run_script(page, "settle.js", "__vbS", 30 * 60, log)
                 log += [f"settle: {x}" for x in (res.get("log") or [])][-20:]
+                cur = connect()                    # the scan outlasts Neon's idle timeout
                 for s in res.get("out") or []:
                     if s.get("status") not in ("settled", "void"):
                         continue
@@ -119,7 +162,10 @@ def main():
             log.append(f"collect: {len(res.get('tips') or [])} tips found")
             if res.get("err"):
                 log.append(f"collect error: {res['err']}")
-            for t in res.get("tips") or []:
+            szt, szlog = sazka.tips(res.get("matches") or [])
+            log += szlog
+            cur = connect()
+            for t in merge(res.get("tips") or [], szt, cur):
                 cur.execute("""
                     INSERT INTO vb.tip (key, event_id, url, created, kickoff, league, match, beach, p_home,
                                         market, sel, label, col, price, book, fair, p, ev, all_books, ml_books)
@@ -133,6 +179,7 @@ def main():
             browser.close()
     except Exception:
         err = traceback.format_exc()[-3000:]
+    cur = connect()
     cur.execute("INSERT INTO vb.run (scanned, with_markets, new_tips, settled, log, err) VALUES (%s,%s,%s,%s,%s,%s)",
                 (scanned, with_markets, new_tips, settled, "\n".join(log)[-8000:], err))
     print(f"scanned {scanned}, with markets {with_markets}, new tips {new_tips}, settled {settled}")
