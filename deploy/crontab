@@ -13,3 +13,5 @@
 0 15,21 * * * flock -w 3000 /home/app/locks/bpoints.lock /home/app/scraper/deploy/run_bpoints.sh chance >> /home/app/logs/bpoints.log 2>&1
 # trade project: stock + crypto TA scan for the Trade pages, Telegram on new Long setups - hourly, see run_trade.sh.
 5 * * * * flock -n /home/app/locks/trade.lock /home/app/scraper/deploy/run_trade.sh >> /home/app/logs/trade.log 2>&1
+# vb probe (one-off): can the volleyball tracker run here? Exits at once after one complete run - see run_vb_probe.sh.
+*/10 * * * * flock -n /home/app/locks/vb.lock /home/app/scraper/deploy/run_vb_probe.sh >> /home/app/logs/vb.log 2>&1
