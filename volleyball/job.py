@@ -1,0 +1,149 @@
+#!/usr/bin/env python
+"""The volleyball tracker, on the server: settle past tips, collect new ones.
+
+Paper trading - nothing is ever bet. Twice a day (deploy/run_vb.sh) this opens
+OddsPortal in a headless Chromium and runs the two page scripts beside it,
+unchanged from the PC version that was tested in the browser:
+
+  settle.js   for each open tip whose match started 3+ hours ago: the final
+              score, won/lost, P/L at 1 unit, and the same bookmaker's closing
+              price (closing-line value).
+  collect.js  today's and tomorrow's indoor and beach matches with Czech
+              bookmakers' correct-score and set-handicap prices; a tip is a
+              price at least 8% above the fair odds from the historical tables.
+
+Everything lands in vb.tip, which betken.cz's Volleyball page reads, and each
+run leaves a line in vb.run. OddsPortal shows the bookmakers of the visitor's
+country, so the server being in the Czech Republic is what gives Czech books.
+"""
+
+import json
+import os
+import sys
+import time
+import traceback
+from pathlib import Path
+
+import psycopg
+from psycopg.types.json import Jsonb
+from playwright.sync_api import sync_playwright
+
+HERE = Path(__file__).resolve().parent
+START = "https://www.oddsportal.com/volleyball/"
+
+SCHEMA = """
+CREATE SCHEMA IF NOT EXISTS vb;
+CREATE TABLE IF NOT EXISTS vb.tip (
+    key text PRIMARY KEY, event_id text NOT NULL, url text, created timestamptz NOT NULL,
+    kickoff timestamptz NOT NULL, league text, match text NOT NULL,
+    beach boolean NOT NULL DEFAULT false, p_home numeric, market text NOT NULL, sel text NOT NULL,
+    price numeric NOT NULL, book text NOT NULL, fair numeric, p numeric, ev numeric,
+    all_books jsonb, ml_books jsonb, status text NOT NULL DEFAULT 'open', score text, won boolean,
+    pnl numeric, close_same numeric, close_best numeric, clv_same numeric, clv_best numeric,
+    settled_at timestamptz, placed boolean NOT NULL DEFAULT false);
+ALTER TABLE vb.tip ADD COLUMN IF NOT EXISTS label text;    -- the OddsPortal row the settler expands
+ALTER TABLE vb.tip ADD COLUMN IF NOT EXISTS col integer;   -- AH: which price column the tip took
+CREATE TABLE IF NOT EXISTS vb.run (
+    at timestamptz NOT NULL DEFAULT now(), scanned integer, with_markets integer,
+    new_tips integer, settled integer, log text, err text);
+"""
+
+
+def run_script(page, name, result_var, timeout_s, log):
+    """Start a page script and wait for window.<result_var>.done."""
+    page.add_script_tag(content=(HERE / name).read_text(encoding="utf-8"))
+    t0 = time.time()
+    while time.time() - t0 < timeout_s:
+        page.wait_for_timeout(10000)
+        if page.evaluate(f"window.{result_var} && window.{result_var}.done"):
+            return page.evaluate(f"window.{result_var}")
+    log.append(f"{name}: gave up after {timeout_s}s")
+    return page.evaluate(f"window.{result_var}")
+
+
+def open_start(page):
+    page.goto(START, wait_until="domcontentloaded", timeout=90000)
+    page.wait_for_timeout(4000)
+    for sel in ("#onetrust-reject-all-handler", "button:has-text('Reject All')"):
+        try:
+            if page.locator(sel).first.is_visible(timeout=2000):
+                page.locator(sel).first.click()
+                page.wait_for_timeout(1500)
+                break
+        except Exception:
+            pass
+
+
+def main():
+    log, err = [], None
+    if os.environ.get("VB_SETUP_LOG"):
+        log += os.environ["VB_SETUP_LOG"].splitlines()[-20:]
+    scanned = with_markets = new_tips = settled = 0
+    conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    cur = conn.cursor()
+    cur.execute(SCHEMA)
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
+            page = browser.new_page(viewport={"width": 1400, "height": 1100}, locale="en-GB",
+                                    timezone_id="Europe/Prague")
+            open_start(page)
+
+            # 1. settle
+            cur.execute("""SELECT key, event_id AS id, url, market, sel, label, col, book, price::float AS price
+                             FROM vb.tip WHERE status = 'open' AND kickoff < now() - interval '3 hours'
+                              AND label IS NOT NULL ORDER BY kickoff""")
+            cols = [d.name for d in cur.description]
+            pending = [dict(zip(cols, r)) for r in cur.fetchall()]
+            if pending:
+                page.evaluate("p => { window.__vbPending = p; }", pending)
+                res = run_script(page, "settle.js", "__vbS", 30 * 60, log)
+                log += [f"settle: {x}" for x in (res.get("log") or [])][-20:]
+                for s in res.get("out") or []:
+                    if s.get("status") not in ("settled", "void"):
+                        continue
+                    cur.execute("""UPDATE vb.tip SET status = %s, score = %s, won = %s, pnl = %s,
+                                          close_same = %s, close_best = %s, clv_same = %s, clv_best = %s,
+                                          settled_at = now()
+                                    WHERE key = %s AND status = 'open'""",
+                                (s["status"], s.get("score"), s.get("won"), s.get("pnl"), s.get("closeSame"),
+                                 s.get("closeBest"), s.get("clvSame"), s.get("clvBest"), s["key"]))
+                    settled += cur.rowcount
+                open_start(page)
+            log.append(f"settle: {len(pending)} due, {settled} settled or void")
+
+            # 2. collect
+            res = run_script(page, "collect.js", "__vb", 50 * 60, log)
+            scanned, with_markets = res.get("scanned") or 0, res.get("withMarkets") or 0
+            log += [f"collect: {x}" for x in (res.get("log") or [])][-40:]
+            log.append(f"collect: {len(res.get('tips') or [])} tips found")
+            if res.get("err"):
+                log.append(f"collect error: {res['err']}")
+            for t in res.get("tips") or []:
+                cur.execute("""
+                    INSERT INTO vb.tip (key, event_id, url, created, kickoff, league, match, beach, p_home,
+                                        market, sel, label, col, price, book, fair, p, ev, all_books, ml_books)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                    ON CONFLICT (key) DO NOTHING""",
+                    (t["key"], t["id"], t.get("url"), t["created"], t["kickoff"], t.get("league"), t["match"],
+                     bool(t.get("beach")), t.get("pH"), t["market"], t["sel"], t.get("label"), t.get("col"),
+                     t["price"], t["book"], t.get("fair"), t.get("p"), t.get("ev"),
+                     Jsonb(t.get("allBooks")), Jsonb(t.get("mlBooks"))))
+                new_tips += cur.rowcount
+            browser.close()
+    except Exception:
+        err = traceback.format_exc()[-3000:]
+    cur.execute("INSERT INTO vb.run (scanned, with_markets, new_tips, settled, log, err) VALUES (%s,%s,%s,%s,%s,%s)",
+                (scanned, with_markets, new_tips, settled, "\n".join(log)[-8000:], err))
+    print(f"scanned {scanned}, with markets {with_markets}, new tips {new_tips}, settled {settled}")
+    print("\n".join(log[-15:]))
+    if err:
+        print(err, file=sys.stderr)
+        sys.exit(1)
+    if scanned == 0:
+        print("!! nothing scanned - OddsPortal blocked or its layout changed", file=sys.stderr)
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()
