@@ -52,6 +52,19 @@ CREATE TABLE IF NOT EXISTS vb.run (
 """
 
 
+def lean(route):
+    """Load only what the scan reads: OddsPortal's own documents, scripts and
+    data (some from its owner Livesport's livesportmedia.eu). Images, fonts, video and every third-party host (ads, trackers) are
+    refused - they are most of a page's weight, and on the 2 GB server a long
+    scan with them crashed the page."""
+    req = route.request
+    host = req.url.split("/")[2] if "://" in req.url else ""
+    own = host == "oddsportal.com" or host.endswith(".oddsportal.com") or host.endswith(".livesportmedia.eu")
+    if req.resource_type in ("image", "media", "font") or not own:
+        return route.abort()
+    return route.continue_()
+
+
 def run_script(page, name, result_var, timeout_s, log):
     """Start a page script and wait for window.<result_var>.done."""
     page.add_script_tag(content=(HERE / name).read_text(encoding="utf-8"))
@@ -127,8 +140,11 @@ def main():
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
-            page = browser.new_page(viewport={"width": 1400, "height": 1100}, locale="en-GB",
-                                    timezone_id="Europe/Prague")
+            ctx = browser.new_context(viewport={"width": 1400, "height": 1100}, locale="en-GB",
+                                      timezone_id="Europe/Prague")
+            if not os.environ.get("VB_NO_BLOCK"):
+                ctx.route("**/*", lean)
+            page = ctx.new_page()
             open_start(page)
 
             # 1. settle
@@ -156,7 +172,20 @@ def main():
             log.append(f"settle: {len(pending)} due, {settled} settled or void")
 
             # 2. collect
-            res = run_script(page, "collect.js", "__vb", 50 * 60, log)
+            for attempt in (1, 2):
+                try:
+                    res = run_script(page, "collect.js", "__vb", 50 * 60, log)
+                    break
+                except Exception as e:             # "Page crashed": out of memory on a small server
+                    log.append(f"collect attempt {attempt} failed: {str(e).splitlines()[0][:200]}")
+                    if attempt == 2:
+                        raise
+                    try:
+                        page.close()
+                    except Exception:
+                        pass
+                    page = ctx.new_page()
+                    open_start(page)
             scanned, with_markets = res.get("scanned") or 0, res.get("withMarkets") or 0
             log += [f"collect: {x}" for x in (res.get("log") or [])][-40:]
             log.append(f"collect: {len(res.get('tips') or [])} tips found")
