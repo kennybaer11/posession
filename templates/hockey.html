@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Hockey") }} &middot; {{ site_name }}{% endblock %}
+{% block heading %}{{ _("Hockey results") if view == 'results' else _("Hockey tips") }}{% endblock %}
+
+{# Paper-trading record of the hokej watcher (hockey.tip). Same tiles and verdict as
+   volleyball.html; no stakes and no placed ticks while it is unproven. #}
+
+{% macro bet(r) -%}
+  {{ r.player }} &middot; {% if r.mkt == '1plus' %}{{ _("1+ point") }}{% elif r.mkt == '2plus' %}{{ _("2+ points") }}{% else %}{{ _("no point") }}{% endif %}
+{%- endmacro %}
+
+{% macro matchname(r) -%}
+  {{ r.team }} <span class="muted">{{ _("vs") }}</span> {{ r.opp }}
+{%- endmacro %}
+
+{% block content %}
+
+<div class="tiles" style="margin-bottom:22px">
+  <div class="tile"><div class="v num">{{ totals.bets }}</div><div class="k">{{ _("Tips, settled") }}{% if totals.open %} &middot; {{ totals.open }} {{ _("open") }}{% endif %}</div></div>
+  <div class="tile"><div class="v num">{{ totals.won }}{% if totals.bets %} <span class="muted" style="font-size:14px">({{ '%.0f%%'|format(100 * totals.won / totals.bets) }})</span>{% endif %}</div><div class="k">{{ _("Won") }}</div></div>
+  <div class="tile">
+    <div class="v num {{ 'good' if totals.pnl > 0 else ('bad' if totals.pnl < 0 else '') }}">{{ '%+.2f'|format(totals.pnl) }}</div>
+    <div class="k">{{ _("P/L, 1 unit each") }}</div>
+  </div>
+  <div class="tile">
+    <div class="v num {{ 'good' if (totals.roi or 0) > 0 else ('bad' if (totals.roi or 0) < 0 else '') }}">{{ '%+.1f%%'|format(100 * totals.roi) if totals.roi is not none else '-' }}</div>
+    <div class="k">{{ _("ROI, 1 unit each") }}</div>
+  </div>
+  <div class="tile">
+    <div class="v num {{ 'good' if (totals.clv or 0) > 0 else ('bad' if (totals.clv or 0) < 0 else '') }}">{{ '%+.1f%%'|format(100 * totals.clv) if totals.clv is not none else '-' }}</div>
+    <div class="k">{{ _("Average CLV") }}{% if totals.beat is not none %}<br>{{ _("beat the close") }}: {{ '%.0f%%'|format(100 * totals.beat) }} ({{ totals.clv_n }}){% endif %}</div>
+  </div>
+</div>
+
+{% if totals.bets %}
+<div class="note" style="border-left-color: {{ 'var(--good)' if verdict.ready else 'var(--warn)' }}">
+  <strong>{{ _('Beating the market by more than luck explains.') if verdict.ready else _('Not yet distinguishable from luck.') }}</strong>
+  {% trans wins=verdict.wins, n=verdict.n, be='%.0f%%'|format(verdict.breakeven * 100), z='%.1f'|format(verdict.z) %}{{ wins }} of {{ n }} won against a breakeven of
+  {{ be }}, {{ z }} standard errors from it. Profit needs several hundred settled tips to mean
+  much; the closing-line value tile says sooner whether the prices were genuinely good.{% endtrans %}
+</div>
+{% else %}
+<div class="note" style="border-left-color: var(--warn)">
+  <strong>{{ _("Paper trading, not yet proven.") }}</strong>
+  {% trans %}The hockey tips started on 15 Dec 2026 and are not bets. They test one idea: when an
+  NHL team changes its lines, bookmakers are slow to reprice the players' points. Read the
+  closing-line value first: it needs about 50-100 tips, profit needs several hundred.{% endtrans %}
+</div>
+{% endif %}
+
+{% if view == 'tips' %}
+<div class="panel">
+  <h2>{{ _("Upcoming") }} <span class="sub">&mdash; {{ _("logged when a team's lines change, settled after the game") }}</span></h2>
+  {% if upcoming %}
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th class="l">{{ _("Bet") }}</th><th class="l">{{ _("Match") }}</th>
+            <th>{{ _("Odds") }}</th><th title="{{ _("The model's chance of the bet, as odds") }}">{{ _("Fair") }}</th><th>{{ _("Edge") }}</th>
+            <th class="l">{{ _("Start") }}</th><th class="l">{{ _("Bookmaker") }}</th>
+            <th class="l">{{ _("Line change") }}</th><th class="l">{{ _("Logged") }}</th></tr>
+      </thead>
+      <tbody>
+        {% for r in upcoming %}
+        <tr class="advised">
+          <td class="l"><span class="chip ok">{{ bet(r) }}</span></td>
+          <td class="l">{{ matchname(r) }}</td>
+          <td class="num"><strong>{{ '%.2f'|format(r.o) }}</strong></td>
+          <td class="num muted">{{ '%.2f'|format(r.fair) if r.fair else '-' }}</td>
+          <td class="num good">{{ '%+.1f%%'|format(r.e * 100) if r.e is not none else '-' }}</td>
+          <td class="l muted">{{ r.kickoff|dt('%d %b %H:%M') }}{% if r.started %} <span class="chip">{{ _("started") }}</span>{% endif %}</td>
+          <td class="l">{{ r.bk }}</td>
+          <td class="l muted" style="font-size:12px;max-width:340px">{{ (r.reason or '')|replace('lines changed: ', '') }}</td>
+          <td class="l muted" style="font-size:12px">{{ r.created|dt('%d %b %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">{{ _("No open tip. New ones appear when a team changes its lines before a game.") }}</div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if view == 'results' %}
+<div class="panel">
+  <h2>{{ _("Settled") }}</h2>
+  {% if settled %}
+  <div class="tablewrap">
+    <table class="sortable">
+      <thead>
+        <tr><th class="l">{{ _("Result") }}</th><th class="l">{{ _("Bet") }}</th><th class="l">{{ _("Match") }}</th>
+            <th>{{ _("Points") }}</th><th>{{ _("Odds") }}</th><th>{{ _("P/L") }}</th>
+            <th title="{{ _('The same bookmaker at the start') }}">{{ _("Closing odds") }}</th><th>{{ _("CLV") }}</th>
+            <th class="l">{{ _("Start") }}</th><th>{{ _("Edge") }}</th><th class="l">{{ _("Bookmaker") }}</th></tr>
+      </thead>
+      <tbody>
+        {% for r in settled %}
+        <tr>
+          <td class="l">{% if r.won %}<span class="chip ok">&#10003; {{ _("won") }}</span>{% else %}<span class="chip no">&#10007; {{ _("lost") }}</span>{% endif %}</td>
+          <td class="l">{{ bet(r) }}</td>
+          <td class="l">{{ matchname(r) }}</td>
+          <td class="num"><strong>{{ r.pts if r.pts is not none else '' }}</strong></td>
+          <td class="num">{{ '%.2f'|format(r.o) }}</td>
+          <td class="num {{ 'good' if r.pl > 0 else 'bad' }}">{{ '%+.2f'|format(r.pl) }}</td>
+          <td class="num muted">{{ '%.2f'|format(r.cp) if r.cp else '-' }}</td>
+          <td class="num {{ 'good' if (r.c or 0) > 0 else ('bad' if (r.c or 0) < 0 else 'muted') }}">{{ '%+.1f%%'|format(100 * r.c) if r.c is not none else '-' }}</td>
+          <td class="l muted" data-v="{{ r.kickoff.timestamp() }}">{{ r.kickoff|dt('%d %b %H:%M') }}</td>
+          <td class="num muted">{{ '%+.1f%%'|format(r.e * 100) if r.e is not none else '-' }}</td>
+          <td class="l">{{ r.bk }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">{{ _("No tip has settled yet.") }}</div>
+  {% endif %}
+</div>
+
+{% if void %}
+<div class="panel">
+  <h2>{{ _("Void") }} <span class="sub">&mdash; {{ _("the player did not play; not counted") }}</span></h2>
+  <ul>
+    {% for r in void %}<li>{{ r.kickoff|dt('%d %b') }} &middot; {{ matchname(r) }} &middot; {{ bet(r) }} @ {{ '%.2f'|format(r.o) }} &middot; {{ r.bk }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endif %}
+
+<div class="note">
+  <strong>{{ _("How a tip is chosen.") }}</strong>
+  {% trans %}A watcher follows the line combinations NHL teams report on game days. A model
+  built from every shift of the last two seasons projects each player's chance of a point from
+  their ice time, linemates and power-play unit. When a team changes its lines, the watcher
+  compares the new projection with the prices at Fortuna (read automatically) and SazkaBet or
+  Betano (copied by hand). A tip is a price at least 3% above the model's fair odds, on the side
+  the change favours: a promoted player to score, a demoted one not to. Overtime counts; a
+  player who does not play is void.{% endtrans %}
+  <br><br>
+  {% trans %}<strong>Closing-line value (CLV)</strong> compares the tip's price with the same
+  bookmaker's price just before the game. If the bookmakers really are slow to react to line
+  changes, the tips will beat the close long before the profit can show it.{% endtrans %}
+</div>
+
+{% endblock %}

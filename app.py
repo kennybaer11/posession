@@ -322,7 +322,7 @@ def _members():
     local = not DEPLOYED and not app.config.get("STATIC_EXPORT")
     return {"members": local or bool(session.get("admin")),
             # Which sport's categories the second menu row shows.
-            "section": next((s for s in ("tennis", "esport", "basketball", "volleyball", "trade")
+            "section": next((s for s in ("tennis", "esport", "basketball", "hockey", "volleyball", "trade")
                              if (request.endpoint or "").startswith(s)), "football")}
 
 
@@ -2501,6 +2501,63 @@ def _volleyball_page(view):
               "beat": sum(1 for c in clvs if c > 0) / len(clvs) if clvs else None}
     call = m.verdict([(bool(r["won"]), r["o"]) for r in settled])
     return render_template("volleyball.html", view=view, upcoming=upcoming, settled=settled,
+                           void=void, totals=totals, verdict=call)
+
+
+# -- hockey: NHL player points after line changes (the hokej project on the admin's
+# PC, github.com/kennybaer11/hokej). Its watcher follows reported lines all day; when
+# a player's role moves, it compares the model with Czech bookmakers' prices, logs a
+# paper pick and settles it after the game with the same bookmaker's closing price.
+# nhlmodel/publish.py mirrors it into hockey.tip. Paper trading: nothing is bet here.
+
+HOCKEY_BOOKS = {"sazka": "SazkaBet", "fortuna": "Fortuna", "betano": "Betano", "chance": "Chance"}
+
+
+@app.route("/hockey")
+def hockey():
+    """The hockey paper picks still open, under the record's totals."""
+    return _hockey_page("tips")
+
+
+@app.route("/hockey/results")
+def hockey_results():
+    """The settled hockey paper picks."""
+    return _hockey_page("results")
+
+
+def _hockey_page(view):
+    import model as m
+    if not one("SELECT to_regclass('hockey.tip') AS t")["t"]:
+        rows = []
+    else:
+        rows = query("""
+            SELECT t.*, t.price::float AS o, t.p_model::float AS pr, t.ev::float AS e, t.line::float AS ln,
+                   t.pnl::float AS pl, t.close_price::float AS cp, t.clv::float AS c
+              FROM hockey.tip t ORDER BY t.kickoff DESC, t.team, t.player""")
+    now = datetime.now(timezone.utc)
+    upcoming, settled, void = [], [], []
+    for r in rows:
+        r = dict(r)
+        r["mkt"] = ("1plus" if r["ln"] < 1 else "2plus") if r["side"] == "over" else "none"
+        r["bk"] = HOCKEY_BOOKS.get(r["book"], r["book"])
+        r["fair"] = 1 / r["pr"] if r["pr"] else None
+        if r["status"] == "void":
+            void.append(r)
+        elif r["status"] == "settled":
+            settled.append(r)
+        else:
+            r["started"] = r["kickoff"] <= now
+            upcoming.append(r)
+    upcoming.sort(key=lambda r: (r["kickoff"], r["team"], r["player"]))
+    n = len(settled)
+    pnl = sum(r["pl"] for r in settled)
+    clvs = [r["c"] for r in settled if r["c"] is not None]
+    totals = {"bets": n, "won": sum(1 for r in settled if r["won"]), "pnl": pnl,
+              "roi": pnl / n if n else None, "open": len(upcoming),
+              "clv": sum(clvs) / len(clvs) if clvs else None, "clv_n": len(clvs),
+              "beat": sum(1 for c in clvs if c > 0) / len(clvs) if clvs else None}
+    call = m.verdict([(bool(r["won"]), r["o"]) for r in settled])
+    return render_template("hockey.html", view=view, upcoming=upcoming, settled=settled,
                            void=void, totals=totals, verdict=call)
 
 
