@@ -2,13 +2,13 @@
 _HOW = ("A watcher follows the line combinations NHL teams report on game days. A model built from every shift of "
         "the last two seasons projects each player's chance of a point from their ice time, linemates and "
         "power-play unit. When a team changes its lines, the watcher compares the new projection with the prices "
-        "at Fortuna (read automatically) and SazkaBet or Betano (copied by hand). A tip is a price at least 3%% "
+        "at Fortuna (read automatically) and SazkaBet, Chance or Betano (copied by hand). A tip is a price at least 3%% "
         "above the model's fair odds, on the side the change favours: a promoted player to score, a demoted one "
         "not to. Overtime counts; a player who does not play is void.")
 _HOW_CS = ("Watcher sleduje sestavy formací, které týmy NHL hlásí v den zápasu. Model postavený na každém střídání "
            "posledních dvou sezon odhaduje šanci každého hráče na kanadský bod podle jeho času na ledě, spoluhráčů "
            "ve formaci a přesilovkové formace. Když tým změní formace, watcher porovná nový odhad s kurzy Fortuny "
-           "(načítané automaticky) a SazkaBetu nebo Betana (kopírované ručně). Tip je kurz aspoň o 3 %% nad "
+           "(načítané automaticky) a SazkaBetu, Chance nebo Betana (kopírované ručně). Tip je kurz aspoň o 3 %% nad "
            "férovým kurzem modelu, na stranu, které změna pomáhá: povýšený hráč na bod, odsunutý bez bodu. "
            "Prodloužení se počítá; hráč, který nenastoupí, je vrácen.")
 
@@ -18,6 +18,7 @@ CS = {
     "Hockey results": "Výsledky tipů na hokej",
     "1+ point": "1+ kanadský bod",
     "2+ points": "2+ kanadské body",
+    "3+ points": "3+ kanadské body",
     "no point": "bez bodu",
     "vs": "vs",
     "Line change": "Změna formací",

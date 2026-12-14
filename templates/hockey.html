@@ -6,7 +6,7 @@
    volleyball.html; no stakes and no placed ticks while it is unproven. #}
 
 {% macro bet(r) -%}
-  {{ r.player }} &middot; {% if r.mkt == '1plus' %}{{ _("1+ point") }}{% elif r.mkt == '2plus' %}{{ _("2+ points") }}{% else %}{{ _("no point") }}{% endif %}
+  {{ r.player }} &middot; {% if r.mkt == '1plus' %}{{ _("1+ point") }}{% elif r.mkt == '2plus' %}{{ _("2+ points") }}{% elif r.mkt == '3plus' %}{{ _("3+ points") }}{% else %}{{ _("no point") }}{% endif %}
 {%- endmacro %}
 
 {% macro matchname(r) -%}
@@ -134,8 +134,8 @@
   {% trans %}A watcher follows the line combinations NHL teams report on game days. A model
   built from every shift of the last two seasons projects each player's chance of a point from
   their ice time, linemates and power-play unit. When a team changes its lines, the watcher
-  compares the new projection with the prices at Fortuna (read automatically) and SazkaBet or
-  Betano (copied by hand). A tip is a price at least 3% above the model's fair odds, on the side
+  compares the new projection with the prices at Fortuna (read automatically) and SazkaBet,
+  Chance or Betano (copied by hand). A tip is a price at least 3% above the model's fair odds, on the side
   the change favours: a promoted player to score, a demoted one not to. Overtime counts; a
   player who does not play is void.{% endtrans %}
   <br><br>
