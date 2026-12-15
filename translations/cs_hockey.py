@@ -43,4 +43,5 @@ CS = {
         "<strong>Closing-line value (CLV)</strong> porovnává kurz tipu s kurzem stejné kanceláře těsně před "
         "zápasem. Pokud kanceláře opravdu reagují na změny formací pomalu, tipy budou lepší než závěrečný "
         "kurz dlouho předtím, než to ukáže zisk.",
+    "Open the match at the bookmaker": "Otevřít zápas u sázkové kanceláře",
 }
