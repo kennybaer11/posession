@@ -2557,8 +2557,39 @@ def _hockey_page(view):
               "clv": sum(clvs) / len(clvs) if clvs else None, "clv_n": len(clvs),
               "beat": sum(1 for c in clvs if c > 0) / len(clvs) if clvs else None}
     call = m.verdict([(bool(r["won"]), r["o"]) for r in settled])
+    mine = None
+    if session.get("admin"):
+        done = [r for r in settled if r["placed"]]
+        mine = {"settled": len(done), "won": sum(1 for r in done if r["won"]),
+                "pnl": sum(r["pl"] for r in done),
+                "open": sum(1 for r in upcoming if r["placed"]),
+                "void": sum(1 for r in void if r["placed"])}
     return render_template("hockey.html", view=view, upcoming=upcoming, settled=settled,
-                           void=void, totals=totals, verdict=call)
+                           void=void, totals=totals, verdict=call, mine=mine, user=session.get("admin"))
+
+
+@app.route("/hockey/placed", methods=["POST"])
+@members_only
+def hockey_placed():
+    """Tick or untick a hockey paper pick as a bet the admin placed. The twin of
+    basketball_placed: JSON only, refused from another site's Origin. The hokej
+    publisher never writes `placed`, so a tick survives its upserts."""
+    origin = request.headers.get("Origin")
+    if origin and origin.split("://", 1)[-1] != request.host:
+        abort(403)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or "key" not in data:
+        abort(400)
+    placed = bool(data.get("placed"))
+    conn = db()
+    with conn.cursor() as cur:
+        cur.execute("""UPDATE hockey.tip SET placed = %s, placed_at = CASE WHEN %s THEN now() END
+                        WHERE key = %s""", (placed, placed, str(data["key"])))
+        n = cur.rowcount
+    conn.commit()
+    if n != 1:
+        abort(404)
+    return {"placed": placed}
 
 
 # -- trade: stock and crypto setups and the trade journal (the trade project,

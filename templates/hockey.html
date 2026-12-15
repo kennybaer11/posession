@@ -3,7 +3,7 @@
 {% block heading %}{{ _("Hockey results") if view == 'results' else _("Hockey tips") }}{% endblock %}
 
 {# Paper-trading record of the hokej watcher (hockey.tip). Same tiles and verdict as
-   volleyball.html; no stakes and no placed ticks while it is unproven. #}
+   volleyball.html; stake ratings and "placed" ticks as on basketball.html. #}
 
 {% macro bet(r) -%}
   {{ r.player }} &middot; {% if r.mkt == '1plus' %}{{ _("1+ point") }}{% elif r.mkt == '2plus' %}{{ _("2+ points") }}{% elif r.mkt == '3plus' %}{{ _("3+ points") }}{% else %}{{ _("no point") }}{% endif %}
@@ -11,6 +11,11 @@
 
 {% macro matchname(r) -%}
   {{ r.team }} <span class="muted">{{ _("vs") }}</span> {{ r.opp }}
+{%- endmacro %}
+
+{% macro tick(r) -%}
+  <td class="l tick"><input type="checkbox" data-key="{{ r.key }}" {{ 'checked' if r.placed }}
+       title="{{ _('I placed this bet (the side and price shown)') }}" aria-label="{{ _('Placed') }}"></td>
 {%- endmacro %}
 
 {% block content %}
@@ -31,6 +36,14 @@
     <div class="k">{{ _("Average CLV") }}{% if totals.beat is not none %}<br>{{ _("beat the close") }}: {{ '%.0f%%'|format(100 * totals.beat) }} ({{ totals.clv_n }}){% endif %}</div>
   </div>
 </div>
+
+{% if mine %}
+<div class="tiles mine" style="margin-bottom:22px">
+  <div class="tile"><div class="v num">{{ mine.settled }}{% if mine.settled %} <span class="muted" style="font-size:14px">({{ mine.won }} {{ _("won") }})</span>{% endif %}</div><div class="k">{{ _("My bets, settled") }}</div></div>
+  <div class="tile"><div class="v num {{ 'good' if mine.pnl > 0 else ('bad' if mine.pnl < 0 else '') }}">{{ '%+.2f'|format(mine.pnl) }}</div><div class="k">{{ _("My P/L, 1 unit each") }}</div></div>
+  <div class="tile"><div class="v num">{{ mine.open }}</div><div class="k">{{ _("My bets, open") }}{% if mine.void %} &middot; {{ mine.void }} {{ _("void") }}{% endif %}</div></div>
+</div>
+{% endif %}
 
 {% if totals.bets %}
 <div class="note" style="border-left-color: {{ 'var(--good)' if verdict.ready else 'var(--warn)' }}">
@@ -55,7 +68,7 @@
   <div class="tablewrap">
     <table>
       <thead>
-        <tr><th class="l">{{ _("Bet") }}</th><th class="l">{{ _("Match") }}</th>
+        <tr>{% if user %}<th class="l">{{ _("Placed") }}</th>{% endif %}<th class="l">{{ _("Bet") }}</th><th class="l">{{ _("Match") }}</th>
             <th>{{ _("Odds") }}</th><th title="{{ _("The model's chance of the bet, as odds") }}">{{ _("Fair") }}</th><th>{{ _("Edge") }}</th>
             <th title="{{ _('Tenths of a unit: 10/10 is a full unit') }}">{{ _("Stake") }}</th>
             <th class="l">{{ _("Start") }}</th><th class="l">{{ _("Bookmaker") }}</th>
@@ -63,7 +76,8 @@
       </thead>
       <tbody>
         {% for r in upcoming %}
-        <tr class="advised">
+        <tr class="advised {{ 'placed' if r.placed }}">
+          {% if user %}{{ tick(r) }}{% endif %}
           <td class="l"><span class="chip ok">{{ bet(r) }}</span></td>
           <td class="l">{{ matchname(r) }}</td>
           <td class="num"><strong>{{ '%.2f'|format(r.o) }}</strong></td>
@@ -92,14 +106,15 @@
   <div class="tablewrap">
     <table class="sortable">
       <thead>
-        <tr><th class="l">{{ _("Result") }}</th><th class="l">{{ _("Bet") }}</th><th class="l">{{ _("Match") }}</th>
+        <tr>{% if user %}<th class="l">{{ _("Placed") }}</th>{% endif %}<th class="l">{{ _("Result") }}</th><th class="l">{{ _("Bet") }}</th><th class="l">{{ _("Match") }}</th>
             <th>{{ _("Points") }}</th><th>{{ _("Odds") }}</th><th>{{ _("Stake") }}</th><th>{{ _("P/L") }}</th>
             <th title="{{ _('The same bookmaker at the start') }}">{{ _("Closing odds") }}</th><th>{{ _("CLV") }}</th>
             <th class="l">{{ _("Start") }}</th><th>{{ _("Edge") }}</th><th class="l">{{ _("Bookmaker") }}</th></tr>
       </thead>
       <tbody>
         {% for r in settled %}
-        <tr>
+        <tr class="{{ 'placed' if r.placed }}">
+          {% if user %}{{ tick(r) }}{% endif %}
           <td class="l">{% if r.won %}<span class="chip ok">&#10003; {{ _("won") }}</span>{% else %}<span class="chip no">&#10007; {{ _("lost") }}</span>{% endif %}</td>
           <td class="l">{{ bet(r) }}</td>
           <td class="l">{{ matchname(r) }}</td>
@@ -126,7 +141,7 @@
 <div class="panel">
   <h2>{{ _("Void") }} <span class="sub">&mdash; {{ _("the player did not play; not counted") }}</span></h2>
   <ul>
-    {% for r in void %}<li>{{ r.kickoff|dt('%d %b') }} &middot; {{ matchname(r) }} &middot; {{ bet(r) }} @ {{ '%.2f'|format(r.o) }} &middot; {{ r.bk }}</li>{% endfor %}
+    {% for r in void %}<li>{{ r.kickoff|dt('%d %b') }} &middot; {{ matchname(r) }} &middot; {{ bet(r) }} @ {{ '%.2f'|format(r.o) }} &middot; {{ r.bk }}{% if user and r.placed %} &middot; <strong>{{ _("placed") }}</strong>{% endif %}</li>{% endfor %}
   </ul>
 </div>
 {% endif %}
@@ -146,5 +161,28 @@
   bookmaker's price just before the game. If the bookmakers really are slow to react to line
   changes, the tips will beat the close long before the profit can show it.{% endtrans %}
 </div>
+
+{% if user %}
+<script>
+// Tick a tip as placed: saved at once, so it is the same on every device.
+document.querySelectorAll('td.tick input[data-key]').forEach(function (box) {
+  box.addEventListener('change', function () {
+    const want = box.checked, row = box.closest('tr');
+    box.disabled = true;
+    fetch('{{ url_for("hockey_placed") }}', {
+      method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({key: box.dataset.key, placed: want})
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      row.classList.toggle('placed', want);
+    }).catch(function (e) {
+      box.checked = !want;
+      alert('{{ _("Could not save") }}: ' + e.message);
+    }).finally(function () { box.disabled = false; });
+  });
+});
+</script>
+{% endif %}
 
 {% endblock %}
