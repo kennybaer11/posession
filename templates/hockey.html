@@ -57,6 +57,7 @@
       <thead>
         <tr><th class="l">{{ _("Bet") }}</th><th class="l">{{ _("Match") }}</th>
             <th>{{ _("Odds") }}</th><th title="{{ _("The model's chance of the bet, as odds") }}">{{ _("Fair") }}</th><th>{{ _("Edge") }}</th>
+            <th title="{{ _('Tenths of a unit: 10/10 is a full unit') }}">{{ _("Stake") }}</th>
             <th class="l">{{ _("Start") }}</th><th class="l">{{ _("Bookmaker") }}</th>
             <th class="l">{{ _("Line change") }}</th><th class="l">{{ _("Logged") }}</th></tr>
       </thead>
@@ -68,6 +69,7 @@
           <td class="num"><strong>{{ '%.2f'|format(r.o) }}</strong></td>
           <td class="num muted">{{ '%.2f'|format(r.fair) if r.fair else '-' }}</td>
           <td class="num good">{{ '%+.1f%%'|format(r.e * 100) if r.e is not none else '-' }}</td>
+          <td class="num"><strong>{{ '%d/10'|format(r.stake) if r.stake else '-' }}</strong></td>
           <td class="l muted">{{ r.kickoff|dt('%d %b %H:%M') }}{% if r.started %} <span class="chip">{{ _("started") }}</span>{% endif %}</td>
           <td class="l">{{ r.bk }}</td>
           <td class="l muted" style="font-size:12px;max-width:340px">{{ (r.reason or '')|replace('lines changed: ', '') }}</td>
@@ -91,7 +93,7 @@
     <table class="sortable">
       <thead>
         <tr><th class="l">{{ _("Result") }}</th><th class="l">{{ _("Bet") }}</th><th class="l">{{ _("Match") }}</th>
-            <th>{{ _("Points") }}</th><th>{{ _("Odds") }}</th><th>{{ _("P/L") }}</th>
+            <th>{{ _("Points") }}</th><th>{{ _("Odds") }}</th><th>{{ _("Stake") }}</th><th>{{ _("P/L") }}</th>
             <th title="{{ _('The same bookmaker at the start') }}">{{ _("Closing odds") }}</th><th>{{ _("CLV") }}</th>
             <th class="l">{{ _("Start") }}</th><th>{{ _("Edge") }}</th><th class="l">{{ _("Bookmaker") }}</th></tr>
       </thead>
@@ -103,6 +105,7 @@
           <td class="l">{{ matchname(r) }}</td>
           <td class="num"><strong>{{ r.pts if r.pts is not none else '' }}</strong></td>
           <td class="num">{{ '%.2f'|format(r.o) }}</td>
+          <td class="num muted">{{ '%d/10'|format(r.stake) if r.stake else '-' }}</td>
           <td class="num {{ 'good' if r.pl > 0 else 'bad' }}">{{ '%+.2f'|format(r.pl) }}</td>
           <td class="num muted">{{ '%.2f'|format(r.cp) if r.cp else '-' }}</td>
           <td class="num {{ 'good' if (r.c or 0) > 0 else ('bad' if (r.c or 0) < 0 else 'muted') }}">{{ '%+.1f%%'|format(100 * r.c) if r.c is not none else '-' }}</td>
