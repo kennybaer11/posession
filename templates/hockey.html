@@ -25,21 +25,23 @@
 {% block content %}
 
 <div class="tiles" style="margin-bottom:22px">
-  <div class="tile"><div class="v num">{{ totals.bets }}</div><div class="k">{{ _("Tips, settled") }}{% if totals.open %} &middot; {{ totals.open }} {{ _("open") }}{% endif %}</div></div>
-  <div class="tile"><div class="v num">{{ totals.won }}{% if totals.bets %} <span class="muted" style="font-size:14px">({{ '%.0f%%'|format(100 * totals.won / totals.bets) }})</span>{% endif %}</div><div class="k">{{ _("Won") }}</div></div>
+  <div class="tile"><div class="v num" id="t-bets">{{ totals.bets }}</div><div class="k">{{ _("Tips, settled") }}{% if totals.open %} &middot; {{ totals.open }} {{ _("open") }}{% endif %}</div></div>
+  <div class="tile"><div class="v num" id="t-won">{{ totals.won }}{% if totals.bets %} <span class="muted" style="font-size:14px">({{ '%.0f%%'|format(100 * totals.won / totals.bets) }})</span>{% endif %}</div><div class="k">{{ _("Won") }}</div></div>
   <div class="tile">
-    <div class="v num {{ 'good' if totals.pnl > 0 else ('bad' if totals.pnl < 0 else '') }}">{{ '%+.2f'|format(totals.pnl) }}</div>
+    <div class="v num {{ 'good' if totals.pnl > 0 else ('bad' if totals.pnl < 0 else '') }}" id="t-pl">{{ '%+.2f'|format(totals.pnl) }}</div>
     <div class="k">{{ _("P/L, 1 unit each") }}</div>
   </div>
   <div class="tile">
-    <div class="v num {{ 'good' if (totals.roi or 0) > 0 else ('bad' if (totals.roi or 0) < 0 else '') }}">{{ '%+.1f%%'|format(100 * totals.roi) if totals.roi is not none else '-' }}</div>
+    <div class="v num {{ 'good' if (totals.roi or 0) > 0 else ('bad' if (totals.roi or 0) < 0 else '') }}" id="t-roi">{{ '%+.1f%%'|format(100 * totals.roi) if totals.roi is not none else '-' }}</div>
     <div class="k">{{ _("ROI, 1 unit each") }}</div>
   </div>
   <div class="tile">
-    <div class="v num {{ 'good' if (totals.clv or 0) > 0 else ('bad' if (totals.clv or 0) < 0 else '') }}">{{ '%+.1f%%'|format(100 * totals.clv) if totals.clv is not none else '-' }}</div>
-    <div class="k">{{ _("Average CLV") }}{% if totals.beat is not none %}<br>{{ _("beat the close") }}: {{ '%.0f%%'|format(100 * totals.beat) }} ({{ totals.clv_n }}){% endif %}</div>
+    <div class="v num {{ 'good' if (totals.clv or 0) > 0 else ('bad' if (totals.clv or 0) < 0 else '') }}" id="t-clv">{{ '%+.1f%%'|format(100 * totals.clv) if totals.clv is not none else '-' }}</div>
+    <div class="k">{{ _("Average CLV") }}<span id="t-beat">{% if totals.beat is not none %}<br>{{ _("beat the close") }}: {{ '%.0f%%'|format(100 * totals.beat) }} ({{ totals.clv_n }}){% endif %}</span></div>
   </div>
 </div>
+
+<p class="muted" id="t-scope" hidden style="margin:-14px 0 20px;font-size:12.5px"></p>
 
 {% if mine %}
 <div class="tiles mine" style="margin-bottom:22px">
@@ -107,8 +109,62 @@
 <div class="panel">
   <h2>{{ _("Settled") }}</h2>
   {% if settled %}
+  <div class="tfilter" id="settled-filter">
+    <select data-f="side" aria-label="{{ _('Side') }}">
+      <option value="">{{ _("Over and under") }}</option>
+      <option value="over">{{ _("Overs (to score)") }}</option><option value="under">{{ _("Unders (not to score)") }}</option>
+    </select>
+    <select data-f="mkt" aria-label="{{ _('Market') }}">
+      <option value="">{{ _("All markets") }}</option>
+      {% for k, name in [('1plus', _("1+ point")), ('2plus', _("2+ points")), ('3plus', _("3+ points")), ('none', _("no point")), ('max1', _("at most 1 point")), ('max2', _("at most 2 points"))] %}
+      {% if settled|selectattr('mkt', 'equalto', k)|list %}<option value="{{ k }}">{{ name }}</option>{% endif %}
+      {% endfor %}
+    </select>
+    {% set books = settled|map(attribute='bk')|unique|sort|list %}
+    {% if books|length > 1 %}
+    <select data-f="bk" aria-label="{{ _('Bookmaker') }}">
+      <option value="">{{ _("All bookmakers") }}</option>
+      {% for b in books %}<option value="{{ b }}">{{ b }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <select data-f="team" aria-label="{{ _('Team') }}">
+      <option value="">{{ _("All teams") }}</option>
+      {% for t in settled|map(attribute='team')|unique|sort %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+    </select>
+    <select data-f="ob" aria-label="{{ _('Odds') }}">
+      <option value="">{{ _("All odds") }}</option>
+      <option value="lo">{{ _("Odds under 1.80") }}</option><option value="mid">{{ _("Odds 1.80 to 2.50") }}</option><option value="hi">{{ _("Odds over 2.50") }}</option>
+    </select>
+    <select data-f="eb" aria-label="{{ _('Edge') }}">
+      <option value="">{{ _("All edges") }}</option>
+      <option value="lo">{{ _("Edge under 5%%") }}</option><option value="hi">{{ _("Edge 5%% or more") }}</option>
+    </select>
+    <select data-f="hit" aria-label="{{ _('Result') }}">
+      <option value="">{{ _("Won and lost") }}</option>
+      <option value="1">{{ _("won")|capitalize }}</option><option value="0">{{ _("lost")|capitalize }}</option>
+    </select>
+    {% set stakes = settled|map(attribute='stake')|select|unique|sort|list %}
+    {% if stakes %}
+    <select data-f="r" aria-label="{{ _('Stake') }}">
+      <option value="">{{ _("All stakes") }}</option>
+      {% for s in stakes %}<option value="{{ s }}">{{ _("Stake") }} {{ s }}/10</option>{% endfor %}
+    </select>
+    {% endif %}
+    {% if user %}
+    <select data-f="placed" aria-label="{{ _('Placed') }}">
+      <option value="">{{ _("All tips") }}</option>
+      <option value="1">{{ _("Only placed") }}</option><option value="0">{{ _("Not placed") }}</option>
+    </select>
+    {% endif %}
+    <select data-f="days" aria-label="{{ _('Period') }}">
+      <option value="">{{ _("All time") }}</option>
+      <option value="7">{{ _("Last 7 days") }}</option><option value="30">{{ _("Last 30 days") }}</option>
+    </select>
+    <button type="button" data-reset>{{ _("Reset") }}</button>
+    <div class="tsum" aria-live="polite"></div>
+  </div>
   <div class="tablewrap">
-    <table class="sortable">
+    <table class="sortable" id="settled-table">
       <thead>
         <tr>{% if user %}<th class="l">{{ _("Placed") }}</th>{% endif %}<th class="l">{{ _("Result") }}</th><th class="l">{{ _("Bet") }}</th><th class="l">{{ _("Match") }}</th>
             <th>{{ _("Points") }}</th><th>{{ _("Odds") }}</th><th>{{ _("Stake") }}</th><th>{{ _("P/L") }}</th>
@@ -117,7 +173,10 @@
       </thead>
       <tbody>
         {% for r in settled %}
-        <tr class="{{ 'placed' if r.placed }}">
+        <tr class="{{ 'placed' if r.placed }}" data-side="{{ r.side }}" data-mkt="{{ r.mkt }}" data-bk="{{ r.bk }}" data-team="{{ r.team }}"
+            data-ob="{{ 'lo' if r.o < 1.8 else ('mid' if r.o <= 2.5 else 'hi') }}" data-eb="{{ 'hi' if (r.e or 0) >= 0.05 else 'lo' }}"
+            data-hit="{{ 1 if r.won else 0 }}" data-placed="{{ 1 if r.placed else 0 }}" data-r="{{ r.stake or 0 }}"
+            data-t="{{ r.kickoff.timestamp()|int }}" data-pl="{{ r.pl }}" data-c="{{ r.c if r.c is not none else '' }}">
           {% if user %}{{ tick(r) }}{% endif %}
           <td class="l">{% if r.won %}<span class="chip ok">&#10003; {{ _("won") }}</span>{% else %}<span class="chip no">&#10007; {{ _("lost") }}</span>{% endif %}</td>
           <td class="l">{{ bet(r) }}</td>
@@ -165,6 +224,57 @@
   bookmaker's price just before the game. If the bookmakers really are slow to react to line
   changes, the tips will beat the close long before the profit can show it.{% endtrans %}
 </div>
+
+{% if settled and view == 'results' %}
+<script>
+// Filter the settled table in the page and re-tally the tiles for what is shown -
+// the same as on the basketball results. The choice is remembered in this browser.
+(function () {
+  const bar = document.getElementById('settled-filter');
+  const rows = Array.from(document.querySelectorAll('#settled-table tbody tr'));
+  const sels = Array.from(bar.querySelectorAll('select[data-f]'));
+  const sum = bar.querySelector('.tsum');
+  const KEY = 'hockey-settled-filter';
+  const fmt = (x, d) => (x > 0 ? '+' : '') + x.toFixed(d);
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+    sels.forEach(s => { if (saved[s.dataset.f] !== undefined && s.querySelector('option[value="' + CSS.escape(saved[s.dataset.f]) + '"]')) s.value = saved[s.dataset.f]; });
+  } catch (e) {}
+  const tile = id => document.getElementById(id);
+  const sign = (el, v) => { if (el) { el.classList.toggle('good', v > 0); el.classList.toggle('bad', v < 0); } };
+  function apply() {
+    const want = {};
+    sels.forEach(s => { if (s.value !== '') want[s.dataset.f] = s.value; });
+    const since = want.days ? Date.now() / 1000 - want.days * 86400 : null;
+    let n = 0, won = 0, pl = 0, cs = 0, cn = 0, beat = 0;
+    rows.forEach(tr => {
+      const d = tr.dataset;
+      const show = Object.keys(want).every(k => k === 'days' ? +d.t >= since : d[k] === want[k]);
+      tr.hidden = !show;
+      if (!show) return;
+      n++; won += d.hit === '1'; pl += +d.pl;
+      if (d.c !== '') { cs += +d.c; cn++; beat += +d.c > 0; }
+    });
+    tile('t-bets').textContent = n;
+    tile('t-won').innerHTML = n ? won + ' <span class="muted" style="font-size:14px">(' + Math.round(100 * won / n) + '%)</span>' : '0';
+    tile('t-pl').textContent = fmt(pl, 2); sign(tile('t-pl'), pl);
+    tile('t-roi').textContent = n ? fmt(100 * pl / n, 1) + '%' : '-'; sign(tile('t-roi'), n ? pl : 0);
+    tile('t-clv').textContent = cn ? fmt(100 * cs / cn, 1) + '%' : '-'; sign(tile('t-clv'), cn ? cs : 0);
+    tile('t-beat').innerHTML = cn ? '<br>{{ _("beat the close") }}: ' + Math.round(100 * beat / cn) + '% (' + cn + ')' : '';
+    tile('t-scope').hidden = Object.keys(want).length === 0;
+    tile('t-scope').textContent = '{{ _("The figures above describe the filtered tips; the verdict below always covers the whole record.") }}';
+    sum.innerHTML = n === 0 ? '{{ _("No tip matches.") }}'
+      : '<strong>' + n + '</strong> {{ _("tips") }}, ' + '{{ _("{n} won") }}'.replace('{n}', won) + ' &middot; '
+        + '<span class="' + (pl >= 0 ? 'good' : 'bad') + '">' + fmt(pl, 2) + '</span> {{ _("units") }}, '
+        + 'ROI ' + fmt(100 * pl / n, 1) + '%' + (cn ? ' &middot; CLV ' + fmt(100 * cs / cn, 1) + '%' : '');
+    try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(sels.map(s => [s.dataset.f, s.value])))); } catch (e) {}
+  }
+  sels.forEach(s => s.addEventListener('change', apply));
+  bar.querySelector('[data-reset]').addEventListener('click', () => { sels.forEach(s => s.value = ''); apply(); });
+  apply();
+})();
+</script>
+{% endif %}
 
 {% if user %}
 <script>
