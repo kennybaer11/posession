@@ -17,21 +17,22 @@
 {% block content %}
 
 <div class="tiles" style="margin-bottom:22px">
-  <div class="tile"><div class="v num">{{ totals.bets }}</div><div class="k">{{ _("Tips, settled") }}{% if totals.open %} &middot; {{ totals.open }} {{ _("open") }}{% endif %}</div></div>
-  <div class="tile"><div class="v num">{{ totals.won }}{% if totals.bets %} <span class="muted" style="font-size:14px">({{ '%.0f%%'|format(100 * totals.won / totals.bets) }})</span>{% endif %}</div><div class="k">{{ _("Won") }}</div></div>
+  <div class="tile"><div class="v num" id="t-bets">{{ totals.bets }}</div><div class="k">{{ _("Tips, settled") }}{% if totals.open %} &middot; {{ totals.open }} {{ _("open") }}{% endif %}</div></div>
+  <div class="tile"><div class="v num" id="t-won">{{ totals.won }}{% if totals.bets %} <span class="muted" style="font-size:14px">({{ '%.0f%%'|format(100 * totals.won / totals.bets) }})</span>{% endif %}</div><div class="k">{{ _("Won") }}</div></div>
   <div class="tile">
-    <div class="v num {{ 'good' if totals.pnl > 0 else ('bad' if totals.pnl < 0 else '') }}">{{ '%+.2f'|format(totals.pnl) }}</div>
+    <div class="v num {{ 'good' if totals.pnl > 0 else ('bad' if totals.pnl < 0 else '') }}" id="t-pl">{{ '%+.2f'|format(totals.pnl) }}</div>
     <div class="k">{{ _("P/L, 1 unit each") }}</div>
   </div>
   <div class="tile">
-    <div class="v num {{ 'good' if (totals.roi or 0) > 0 else ('bad' if (totals.roi or 0) < 0 else '') }}">{{ '%+.1f%%'|format(100 * totals.roi) if totals.roi is not none else '-' }}</div>
+    <div class="v num {{ 'good' if (totals.roi or 0) > 0 else ('bad' if (totals.roi or 0) < 0 else '') }}" id="t-roi">{{ '%+.1f%%'|format(100 * totals.roi) if totals.roi is not none else '-' }}</div>
     <div class="k">{{ _("ROI, 1 unit each") }}</div>
   </div>
   <div class="tile">
-    <div class="v num {{ 'good' if (totals.clv or 0) > 0 else ('bad' if (totals.clv or 0) < 0 else '') }}">{{ '%+.1f%%'|format(100 * totals.clv) if totals.clv is not none else '-' }}</div>
-    <div class="k">{{ _("Average CLV") }}{% if totals.beat is not none %}<br>{{ _("beat the close") }}: {{ '%.0f%%'|format(100 * totals.beat) }} ({{ totals.clv_n }}){% endif %}</div>
+    <div class="v num {{ 'good' if (totals.clv or 0) > 0 else ('bad' if (totals.clv or 0) < 0 else '') }}" id="t-clv">{{ '%+.1f%%'|format(100 * totals.clv) if totals.clv is not none else '-' }}</div>
+    <div class="k">{{ _("Average CLV") }}<span id="t-beat">{% if totals.beat is not none %}<br>{{ _("beat the close") }}: {{ '%.0f%%'|format(100 * totals.beat) }} ({{ totals.clv_n }}){% endif %}</span></div>
   </div>
 </div>
+<p class="muted" id="t-scope" hidden style="margin:-12px 0 18px;font-size:13px"></p>
 
 {% if totals.bets %}
 <div class="note" style="border-left-color: {{ 'var(--good)' if verdict.ready else 'var(--warn)' }}">
@@ -91,8 +92,43 @@
 <div class="panel">
   <h2>{{ _("Settled") }}</h2>
   {% if settled %}
+  <div class="tfilter" id="settled-filter">
+    <select data-f="lg" aria-label="{{ _('League') }}">
+      <option value="">{{ _("All leagues") }}</option>
+      {% for name in leagues %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+    </select>
+    {% if bookmakers|length > 1 %}
+    <select data-f="bk" aria-label="{{ _('Bookmaker') }}">
+      <option value="">{{ _("All bookmakers") }}</option>
+      {% for name in bookmakers %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <select data-f="mkt" aria-label="{{ _('Market') }}">
+      <option value="">{{ _("All markets") }}</option>
+      <option value="cs">{{ _("Correct score") }}</option><option value="ah">{{ _("Set handicap") }}</option>
+    </select>
+    <select data-f="side" aria-label="{{ _('Side') }}">
+      <option value="">{{ _("Favourite and underdog") }}</option>
+      <option value="fav">{{ _("Backs the favourite") }}</option><option value="dog">{{ _("Backs the underdog") }}</option>
+    </select>
+    <select data-f="ob" aria-label="{{ _('Odds') }}">
+      <option value="">{{ _("All odds") }}</option>
+      <option value="a">{{ _("Odds under 2.0") }}</option><option value="b">2.0&ndash;2.99</option>
+      <option value="c">3.0&ndash;4.99</option><option value="d">{{ _("Odds 5.0 and more") }}</option>
+    </select>
+    <select data-f="hit" aria-label="{{ _('Result') }}">
+      <option value="">{{ _("Won and lost") }}</option>
+      <option value="1">{{ _("won")|capitalize }}</option><option value="0">{{ _("lost")|capitalize }}</option>
+    </select>
+    <select data-f="days" aria-label="{{ _('Period') }}">
+      <option value="">{{ _("All time") }}</option>
+      <option value="7">{{ _("Last 7 days") }}</option><option value="30">{{ _("Last 30 days") }}</option>
+    </select>
+    <button type="button" data-reset>{{ _("Reset") }}</button>
+    <div class="tsum" aria-live="polite"></div>
+  </div>
   <div class="tablewrap">
-    <table class="sortable">
+    <table class="sortable" id="settled-table">
       <thead>
         <tr><th class="l">{{ _("Result") }}</th><th class="l">{{ _("Match") }}</th><th class="l">{{ _("Market") }}</th><th class="l">{{ _("Bet") }}</th>
             <th>{{ _("Actual") }}</th><th>{{ _("Odds") }}</th><th>{{ _("P/L") }}</th>
@@ -101,7 +137,10 @@
       </thead>
       <tbody>
         {% for r in settled %}
-        <tr>
+        <tr data-lg="{{ r.league or '' }}" data-bk="{{ r.bk }}" data-mkt="{{ r.mkt }}" data-side="{{ r.side }}"
+            data-ob="{{ 'a' if r.o < 2 else ('b' if r.o < 3 else ('c' if r.o < 5 else 'd')) }}"
+            data-hit="{{ 1 if r.won else 0 }}" data-t="{{ r.kickoff.timestamp()|int }}" data-o="{{ r.o }}"
+            data-clv="{{ r.clv if r.clv is not none else '' }}">
           <td class="l">{% if r.won %}<span class="chip ok">&#10003; {{ _("won") }}</span>{% else %}<span class="chip no">&#10007; {{ _("lost") }}</span>{% endif %}</td>
           <td class="l">{{ matchname(r) }}</td>
           <td class="l">{{ market(r) }}</td>
@@ -150,5 +189,58 @@
   bookmaker's price when the match started. Consistently beating the close is the earliest sign
   of a real edge, long before the profit can say so.{% endtrans %}
 </div>
+
+{% if settled and view == 'results' %}
+<script>
+// Filter the settled table in the page, with the tally of what is shown - as on
+// the basketball results. The choice is remembered in this browser.
+(function () {
+  const bar = document.getElementById('settled-filter');
+  const rows = Array.from(document.querySelectorAll('#settled-table tbody tr'));
+  const sels = Array.from(bar.querySelectorAll('select[data-f]'));
+  const sum = bar.querySelector('.tsum');
+  const KEY = 'volleyball-settled-filter';
+  const fmt = (x, d) => (x > 0 ? '+' : '') + x.toFixed(d);
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+    sels.forEach(s => { if (saved[s.dataset.f] !== undefined && [...s.options].some(o => o.value === saved[s.dataset.f])) s.value = saved[s.dataset.f]; });
+  } catch (e) {}
+  const tile = id => document.getElementById(id);
+  const sign = (el, v) => { if (el) { el.classList.toggle('good', v > 0); el.classList.toggle('bad', v < 0); } };
+  function apply() {
+    const want = {};
+    sels.forEach(s => { if (s.value !== '') want[s.dataset.f] = s.value; });
+    const since = want.days ? Date.now() / 1000 - want.days * 86400 : null;
+    let n = 0, won = 0, pl = 0, clvs = [];
+    rows.forEach(tr => {
+      const d = tr.dataset;
+      const show = Object.keys(want).every(k => k === 'days' ? +d.t >= since : d[k] === want[k]);
+      tr.hidden = !show;
+      if (!show) return;
+      const hit = d.hit === '1';
+      n++; won += hit; pl += hit ? +d.o - 1 : -1;
+      if (d.clv !== '') clvs.push(+d.clv);
+    });
+    const clv = clvs.length ? clvs.reduce((a, b) => a + b, 0) / clvs.length : null;
+    tile('t-bets').textContent = n;
+    tile('t-won').innerHTML = n ? won + ' <span class="muted" style="font-size:14px">(' + Math.round(100 * won / n) + '%)</span>' : '0';
+    tile('t-pl').textContent = fmt(pl, 2); sign(tile('t-pl'), pl);
+    tile('t-roi').textContent = n ? fmt(100 * pl / n, 1) + '%' : '-'; sign(tile('t-roi'), pl);
+    tile('t-clv').textContent = clv === null ? '-' : fmt(100 * clv, 1) + '%'; sign(tile('t-clv'), clv || 0);
+    tile('t-beat').innerHTML = clvs.length ? '<br>{{ _("beat the close") }}: ' + Math.round(100 * clvs.filter(c => c > 0).length / clvs.length) + '% (' + clvs.length + ')' : '';
+    tile('t-scope').hidden = Object.keys(want).length === 0;
+    tile('t-scope').textContent = '{{ _("The figures above describe the filtered tips; the verdict below always covers the whole record.") }}';
+    sum.innerHTML = n === 0 ? '{{ _("No tip matches.") }}'
+      : '<strong>' + n + '</strong> {{ _("tips") }}, ' + '{{ _("{n} won") }}'.replace('{n}', won) + ' &middot; '
+        + '<span class="' + (pl >= 0 ? 'good' : 'bad') + '">' + fmt(pl, 2) + '</span> {{ _("units") }}, '
+        + 'ROI ' + fmt(100 * pl / n, 1) + '%';
+    try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(sels.map(s => [s.dataset.f, s.value])))); } catch (e) {}
+  }
+  sels.forEach(s => s.addEventListener('change', apply));
+  bar.querySelector('[data-reset]').addEventListener('click', () => { sels.forEach(s => s.value = ''); apply(); });
+  apply();
+})();
+</script>
+{% endif %}
 
 {% endblock %}

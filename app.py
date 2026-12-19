@@ -2467,6 +2467,19 @@ def _volleyball_bet(r):
     return f"{team} {float(line):+.1f}"
 
 
+def _volleyball_side(r):
+    """'fav' when the tip backs the match-winner favourite, 'dog' when it backs the
+    underdog, '' when the match price is missing (p_home: home's fair chance)."""
+    if r.get("p_home") is None:
+        return ""
+    if r["market"] == "CS":
+        h, a = (int(x) for x in r["sel"].split(":"))
+        home = h > a
+    else:
+        home = r["sel"].startswith("home")
+    return "fav" if home == (float(r["p_home"]) >= 0.5) else "dog"
+
+
 def _volleyball_page(view):
     import model as m
     if not one("SELECT to_regclass('vb.tip') AS t")["t"]:
@@ -2484,6 +2497,7 @@ def _volleyball_page(view):
         r["mkt"] = "cs" if r["market"] == "CS" else "ah"
         r["bk"] = VOLLEYBALL_BOOKS.get(r["book"], r["book"])
         r["href"] = ("https://www.oddsportal.com" + r["url"]) if r["url"] else None
+        r["side"] = _volleyball_side(r)
         if r["status"] == "void":
             void.append(r)
         elif r["status"] == "settled":
@@ -2500,8 +2514,11 @@ def _volleyball_page(view):
               "clv": sum(clvs) / len(clvs) if clvs else None, "clv_n": len(clvs),
               "beat": sum(1 for c in clvs if c > 0) / len(clvs) if clvs else None}
     call = m.verdict([(bool(r["won"]), r["o"]) for r in settled])
+    leagues = sorted({r["league"] for r in settled if r["league"]})
+    bookmakers = sorted({r["bk"] for r in settled if r["bk"]})
     return render_template("volleyball.html", view=view, upcoming=upcoming, settled=settled,
-                           void=void, totals=totals, verdict=call)
+                           void=void, totals=totals, verdict=call, leagues=leagues,
+                           bookmakers=bookmakers)
 
 
 # -- hockey: NHL player points after line changes (the hokej project on the admin's
