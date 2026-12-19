@@ -11,6 +11,7 @@ CS = {
     "Whole game": "Celý zápas",
     "Whole game and halves": "Zápas i poločasy",
     "All leagues": "Všechny ligy",
+    "All stakes": "Všechny vklady",
     "Centre": "Střed",
     "Expected": "Očekávání",
     "model": "model",

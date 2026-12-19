@@ -140,6 +140,10 @@
       <option value="">{{ _("Won and lost") }}</option>
       <option value="1">{{ _("won")|capitalize }}</option><option value="0">{{ _("lost")|capitalize }}</option>
     </select>
+    <select data-f="r" aria-label="{{ _('Stake') }}">
+      <option value="">{{ _("All stakes") }}</option>
+      {% for s in settled|map(attribute='rating')|select|unique|sort %}<option value="{{ s }}">{{ _("Stake") }} {{ s }}/10</option>{% endfor %}
+    </select>
     {% if user %}
     <select data-f="placed" aria-label="{{ _('Placed') }}">
       <option value="">{{ _("All tips") }}</option>
