@@ -2538,7 +2538,8 @@ def _hockey_page(view):
     upcoming, settled, void = [], [], []
     for r in rows:
         r = dict(r)
-        r["mkt"] = ("1plus" if r["ln"] < 1 else "2plus" if r["ln"] < 2 else "3plus") if r["side"] == "over" else "none"
+        r["mkt"] = (("1plus" if r["ln"] < 1 else "2plus" if r["ln"] < 2 else "3plus") if r["side"] == "over"
+                    else "none" if r["ln"] < 1 else "max1" if r["ln"] < 2 else "max2")
         r["bk"] = HOCKEY_BOOKS.get(r["book"], r["book"])
         r["fair"] = 1 / r["pr"] if r["pr"] else None
         if r["status"] == "void":

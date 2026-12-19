@@ -6,7 +6,7 @@
    volleyball.html; stake ratings and "placed" ticks as on basketball.html. #}
 
 {% macro bet(r) -%}
-  {{ r.player }} &middot; {% if r.mkt == '1plus' %}{{ _("1+ point") }}{% elif r.mkt == '2plus' %}{{ _("2+ points") }}{% elif r.mkt == '3plus' %}{{ _("3+ points") }}{% else %}{{ _("no point") }}{% endif %}
+  {{ r.player }} &middot; {% if r.mkt == '1plus' %}{{ _("1+ point") }}{% elif r.mkt == '2plus' %}{{ _("2+ points") }}{% elif r.mkt == '3plus' %}{{ _("3+ points") }}{% elif r.mkt == 'max1' %}{{ _("at most 1 point") }}{% elif r.mkt == 'max2' %}{{ _("at most 2 points") }}{% else %}{{ _("no point") }}{% endif %}
 {%- endmacro %}
 
 {% macro matchname(r) -%}

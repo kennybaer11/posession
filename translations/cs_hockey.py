@@ -20,6 +20,8 @@ CS = {
     "2+ points": "2+ kanadské body",
     "3+ points": "3+ kanadské body",
     "no point": "bez bodu",
+    "at most 1 point": "max 1 kanadský bod",
+    "at most 2 points": "max 2 kanadské body",
     "vs": "vs",
     "Line change": "Změna formací",
     "The model's chance of the bet, as odds": "Šance sázky podle modelu, jako kurz",
