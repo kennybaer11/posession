@@ -171,14 +171,14 @@ def main():
                 open_start(page)
             log.append(f"settle: {len(pending)} due, {settled} settled or void")
 
-            # 2. collect
-            for attempt in (1, 2):
+            # 2. collect. A run that lists no match at all (OddsPortal now and then
+            # serves an empty day page) waits 5 minutes and tries again, at most twice.
+            for attempt in (1, 2, 3):
                 try:
                     res = run_script(page, "collect.js", "__vb", 50 * 60, log)
-                    break
                 except Exception as e:             # "Page crashed": out of memory on a small server
                     log.append(f"collect attempt {attempt} failed: {str(e).splitlines()[0][:200]}")
-                    if attempt == 2:
+                    if attempt == 3:
                         raise
                     try:
                         page.close()
@@ -186,6 +186,17 @@ def main():
                         pass
                     page = ctx.new_page()
                     open_start(page)
+                    continue
+                if res.get("scanned") or res.get("tips") or res.get("matches") or attempt == 3:
+                    break
+                log.append(f"collect attempt {attempt}: nothing listed, retrying in 5 minutes")
+                page.wait_for_timeout(5 * 60 * 1000)
+                try:
+                    page.close()
+                except Exception:
+                    pass
+                page = ctx.new_page()
+                open_start(page)
             scanned, with_markets = res.get("scanned") or 0, res.get("withMarkets") or 0
             log += [f"collect: {x}" for x in (res.get("log") or [])][-40:]
             log.append(f"collect: {len(res.get('tips') or [])} tips found")

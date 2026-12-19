@@ -2480,6 +2480,16 @@ def _volleyball_side(r):
     return "fav" if home == (float(r["p_home"]) >= 0.5) else "dog"
 
 
+def _volleyball_gap(r):
+    """How far the tip's price stands above the best OTHER Czech bookmaker on the
+    same bet (0.12 = 12% higher); None when no other bookmaker's price was read.
+    Chance and Tipsport quote alike, so a tip at their price shows about 0."""
+    others = [float(p) for b, p in (r.get("all_books") or []) if b != r["book"] and p]
+    if not r["book"] or not others:
+        return None
+    return r["o"] / max(others) - 1
+
+
 def _volleyball_page(view):
     import model as m
     if not one("SELECT to_regclass('vb.tip') AS t")["t"]:
@@ -2498,6 +2508,8 @@ def _volleyball_page(view):
         r["bk"] = VOLLEYBALL_BOOKS.get(r["book"], r["book"])
         r["href"] = ("https://www.oddsportal.com" + r["url"]) if r["url"] else None
         r["side"] = _volleyball_side(r)
+        r["gap"] = _volleyball_gap(r)
+        r["gb"] = "one" if r["gap"] is None else ("out" if r["gap"] >= 0.10 else "in")
         if r["status"] == "void":
             void.append(r)
         elif r["status"] == "settled":
@@ -2506,6 +2518,20 @@ def _volleyball_page(view):
             r["started"] = r["kickoff"] <= now
             upcoming.append(r)
     upcoming.sort(key=lambda r: (r["kickoff"], r["match"], r["key"]))
+    # The main tip of a match: the one with the largest edge (then the higher price).
+    # Several tips on one match are one view of it, so the record can be read one bet
+    # per match by keeping only these.
+    best = {}
+    for r in upcoming + settled:
+        k = (r["e"] or 0, r["o"])
+        if r["event_id"] not in best or k > best[r["event_id"]][0]:
+            best[r["event_id"]] = (k, r["key"])
+    per = {}
+    for r in upcoming + settled:
+        per[r["event_id"]] = per.get(r["event_id"], 0) + 1
+    for r in upcoming + settled:
+        r["main"] = best[r["event_id"]][1] == r["key"]
+        r["many"] = per[r["event_id"]] > 1
     n = len(settled)
     pnl = sum(r["pl"] for r in settled)
     clvs = [r["clv"] for r in settled if r["clv"] is not None]

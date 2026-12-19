@@ -61,13 +61,13 @@
       <thead>
         <tr><th class="l">{{ _("Bet") }}</th><th class="l">{{ _("Match") }}</th><th class="l">{{ _("Market") }}</th>
             <th>{{ _("Odds") }}</th><th title="{{ _('From the historical tables, margin taken out') }}">{{ _("Fair") }}</th><th>{{ _("Edge") }}</th>
-            <th class="l">{{ _("Start") }}</th><th class="l">{{ _("League") }}</th><th class="l">{{ _("Bookmaker") }}</th>
+            <th class="l">{{ _("Start") }}</th><th class="l">{{ _("League") }}</th><th class="l">{{ _("Bookmaker") }}</th><th title="{{ _('How far the price stands above the best other Czech bookmaker') }}">{{ _("Gap to others") }}</th>
             <th class="l">{{ _("Logged") }}</th></tr>
       </thead>
       <tbody>
         {% for r in upcoming %}
         <tr class="advised">
-          <td class="l"><span class="chip ok">{{ r.bet }}</span></td>
+          <td class="l"><span class="chip ok">{{ r.bet }}</span>{% if r.many and r.main %} <span class="chip" title="{{ _('The largest edge of the tips on this match') }}">{{ _("main") }}</span>{% endif %}</td>
           <td class="l">{{ matchname(r) }}</td>
           <td class="l">{{ market(r) }}</td>
           <td class="num"><strong>{{ '%.2f'|format(r.o) }}</strong></td>
@@ -76,6 +76,7 @@
           <td class="l muted">{{ r.kickoff|dt('%d %b %H:%M') }}{% if r.started %} <span class="chip">{{ _("started") }}</span>{% endif %}</td>
           <td class="l muted">{{ r.league or '' }}</td>
           <td class="l">{{ r.bk }}</td>
+          <td class="num {{ 'good' if r.gb == 'out' else 'muted' }}">{{ '%+.0f%%'|format(100 * r.gap) if r.gap is not none else '-' }}</td>
           <td class="l muted" style="font-size:12px">{{ r.created|dt('%d %b %H:%M') }}</td>
         </tr>
         {% endfor %}
@@ -120,6 +121,16 @@
       <option value="">{{ _("Won and lost") }}</option>
       <option value="1">{{ _("won")|capitalize }}</option><option value="0">{{ _("lost")|capitalize }}</option>
     </select>
+    <select data-f="gb" aria-label="{{ _('Gap to others') }}">
+      <option value="">{{ _("Any gap to other bookmakers") }}</option>
+      <option value="out">{{ _("10%% or more above the others") }}</option>
+      <option value="in">{{ _("Within 10%% of the others") }}</option>
+      <option value="one">{{ _("No other bookmaker to compare") }}</option>
+    </select>
+    <select data-f="main" aria-label="{{ _('Tips per match') }}">
+      <option value="">{{ _("All tips") }}</option>
+      <option value="1">{{ _("Main tip per match only") }}</option>
+    </select>
     <select data-f="days" aria-label="{{ _('Period') }}">
       <option value="">{{ _("All time") }}</option>
       <option value="7">{{ _("Last 7 days") }}</option><option value="30">{{ _("Last 30 days") }}</option>
@@ -133,18 +144,18 @@
         <tr><th class="l">{{ _("Result") }}</th><th class="l">{{ _("Match") }}</th><th class="l">{{ _("Market") }}</th><th class="l">{{ _("Bet") }}</th>
             <th>{{ _("Actual") }}</th><th>{{ _("Odds") }}</th><th>{{ _("P/L") }}</th>
             <th title="{{ _('The same bookmaker at the start') }}">{{ _("Closing odds") }}</th><th>{{ _("CLV") }}</th>
-            <th class="l">{{ _("Start") }}</th><th class="l">{{ _("League") }}</th><th>{{ _("Edge") }}</th><th class="l">{{ _("Bookmaker") }}</th></tr>
+            <th class="l">{{ _("Start") }}</th><th class="l">{{ _("League") }}</th><th>{{ _("Edge") }}</th><th class="l">{{ _("Bookmaker") }}</th><th title="{{ _('How far the price stands above the best other Czech bookmaker') }}">{{ _("Gap to others") }}</th></tr>
       </thead>
       <tbody>
         {% for r in settled %}
         <tr data-lg="{{ r.league or '' }}" data-bk="{{ r.bk }}" data-mkt="{{ r.mkt }}" data-side="{{ r.side }}"
             data-ob="{{ 'a' if r.o < 2 else ('b' if r.o < 3 else ('c' if r.o < 5 else 'd')) }}"
             data-hit="{{ 1 if r.won else 0 }}" data-t="{{ r.kickoff.timestamp()|int }}" data-o="{{ r.o }}"
-            data-clv="{{ r.clv if r.clv is not none else '' }}">
+            data-clv="{{ r.clv if r.clv is not none else '' }}" data-gb="{{ r.gb }}" data-main="{{ 1 if r.main else 0 }}">
           <td class="l">{% if r.won %}<span class="chip ok">&#10003; {{ _("won") }}</span>{% else %}<span class="chip no">&#10007; {{ _("lost") }}</span>{% endif %}</td>
           <td class="l">{{ matchname(r) }}</td>
           <td class="l">{{ market(r) }}</td>
-          <td class="l">{{ r.bet }}</td>
+          <td class="l">{{ r.bet }}{% if r.many and r.main %} <span class="chip" title="{{ _('The largest edge of the tips on this match') }}">{{ _("main") }}</span>{% endif %}</td>
           <td class="num"><strong>{{ r.score or '' }}</strong></td>
           <td class="num">{{ '%.2f'|format(r.o) }}</td>
           <td class="num {{ 'good' if r.pl > 0 else 'bad' }}">{{ '%+.2f'|format(r.pl) }}</td>
@@ -154,6 +165,7 @@
           <td class="l muted">{{ r.league or '' }}</td>
           <td class="num muted">{{ '%+.1f%%'|format(r.e * 100) if r.e is not none else '-' }}</td>
           <td class="l">{{ r.bk }}</td>
+          <td class="num {{ 'good' if r.gb == 'out' else 'muted' }}">{{ '%+.0f%%'|format(100 * r.gap) if r.gap is not none else '-' }}</td>
         </tr>
         {% endfor %}
       </tbody>
