@@ -1496,6 +1496,7 @@ def admin_advice():
 
 # Bookmakers whose lines the aces project collects, as they are labelled here.
 TENNIS_BOOKS = {"betano": "Betano", "chance": "Chance", "manual": "Manual"}
+CS2_BOOK_PAGES = {"fortuna": "https://www.ifortuna.cz/sazeni/esport-counter-strike"}
 TENNIS_BOOK_SITES = {"betano": "https://www.betano.cz", "chance": "https://www.chance.cz",
                      "sazka": "https://www.allwyn.cz",   # SazkaBet (bpoints)
                      "fortuna": "https://www.ifortuna.cz"}   # bpoints
@@ -1891,8 +1892,13 @@ def _esport_page(view):
     upcoming, settled, void, withdrawn = [], [], [], []
     for r in rows:
         r = dict(r)
-        r["book"] = r["bookmaker"]
-        r["href"] = (TENNIS_BOOK_SITES.get(r["bookmaker"], "") + r["event_url"]) if r["event_url"] else None
+        # book: where the price is (cs2 advice.py takes Fortuna's when it pays more,
+        # from 20 Dec 2026); bookmaker/event_id stay Betano's match.
+        r["book"] = r.get("book") or r["bookmaker"]
+        if r["book"] == r["bookmaker"]:
+            r["href"] = (TENNIS_BOOK_SITES.get(r["bookmaker"], "") + r["event_url"]) if r["event_url"] else None
+        else:
+            r["href"] = CS2_BOOK_PAGES.get(r["book"])
         r["key"] = "|".join([r["bookmaker"], r["event_id"], r["slot"]])
         r["match"] = f"{r['team1']} v {r['team2']}"
         r["who"] = {1: r["team1"], 2: r["team2"]}.get(r["team"])
@@ -1928,7 +1934,7 @@ def _esport_page(view):
         withdrawn, void = [], []
     return render_template("esport.html", view=view, upcoming=upcoming, settled=settled,
                            void=void, withdrawn=withdrawn, totals=totals, verdict=call,
-                           mine=mine, user=session.get("admin"), books=TENNIS_BOOKS)
+                           mine=mine, user=session.get("admin"), books={**TENNIS_BOOKS, "fortuna": "Fortuna"})
 
 
 @app.route("/esport/placed", methods=["POST"])
