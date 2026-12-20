@@ -61,7 +61,7 @@
       <thead>
         <tr><th class="l">{{ _("Bet") }}</th><th class="l">{{ _("Match") }}</th><th class="l">{{ _("Market") }}</th>
             <th>{{ _("Odds") }}</th><th title="{{ _('From the historical tables, margin taken out') }}">{{ _("Fair") }}</th><th>{{ _("Edge") }}</th>
-            <th class="l">{{ _("Start") }}</th><th class="l">{{ _("League") }}</th><th class="l">{{ _("Bookmaker") }}</th><th title="{{ _('How far the price stands above the best other Czech bookmaker') }}">{{ _("Gap to others") }}</th>
+            <th class="l">{{ _("Start") }}</th><th class="l">{{ _("League") }}</th><th class="l">{{ _("Bookmaker") }}</th><th title="{{ _('How far the price stands above the best other Czech bookmaker (Chance and Tipsport count as one)') }}">{{ _("Gap to others") }}</th>
             <th class="l">{{ _("Logged") }}</th></tr>
       </thead>
       <tbody>
@@ -149,7 +149,7 @@
         <tr><th class="l">{{ _("Result") }}</th><th class="l">{{ _("Match") }}</th><th class="l">{{ _("Market") }}</th><th class="l">{{ _("Bet") }}</th>
             <th>{{ _("Actual") }}</th><th>{{ _("Odds") }}</th><th>{{ _("P/L") }}</th>
             <th title="{{ _('The same bookmaker at the start') }}">{{ _("Closing odds") }}</th><th>{{ _("CLV") }}</th>
-            <th class="l">{{ _("Start") }}</th><th class="l">{{ _("League") }}</th><th>{{ _("Edge") }}</th><th class="l">{{ _("Bookmaker") }}</th><th title="{{ _('How far the price stands above the best other Czech bookmaker') }}">{{ _("Gap to others") }}</th></tr>
+            <th class="l">{{ _("Start") }}</th><th class="l">{{ _("League") }}</th><th>{{ _("Edge") }}</th><th class="l">{{ _("Bookmaker") }}</th><th title="{{ _('How far the price stands above the best other Czech bookmaker (Chance and Tipsport count as one)') }}">{{ _("Gap to others") }}</th></tr>
       </thead>
       <tbody>
         {% for r in settled %}

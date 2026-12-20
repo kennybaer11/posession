@@ -20,8 +20,8 @@ CS = {
     "Odds under 2.0": "Kurz pod 2,0",
     "Odds 5.0 and more": "Kurz 5,0 a víc",
     "Gap to others": "Odstup",
-    "How far the price stands above the best other Czech bookmaker":
-        "O kolik je kurz vyšší než nejlepší jiná česká kancelář",
+    "How far the price stands above the best other Czech bookmaker (Chance and Tipsport count as one)":
+        "O kolik je kurz vyšší než nejlepší jiná česká kancelář (Chance a Tipsport se počítají jako jedna)",
     "main": "hlavní",
     "The largest edge of the tips on this match": "Největší výhoda z tipů na tento zápas",
     "Any gap to other bookmakers": "Jakýkoli odstup od ostatních",

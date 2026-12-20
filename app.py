@@ -2452,6 +2452,8 @@ def import_odds_parse_text(text):
 # VB_STRICT_FROM count as its test; the older ones show the label for reference.
 VB_STRICT_GAP, VB_STRICT_EDGE = 0.10, 0.12
 VB_STRICT_FROM = datetime(2026, 12, 20, 17, 0, tzinfo=timezone.utc)
+VB_SISTER_BOOKS = {"Chance.cz": {"Chance.cz", "Tipsport.cz"},
+                   "Tipsport.cz": {"Chance.cz", "Tipsport.cz"}}
 
 VOLLEYBALL_BOOKS = {"iFortuna.cz": "Fortuna", "Tipsport.cz": "Tipsport",
                     "Chance.cz": "Chance", "Betano.cz": "Betano",
@@ -2498,8 +2500,11 @@ def _volleyball_side(r):
 def _volleyball_gap(r):
     """How far the tip's price stands above the best OTHER Czech bookmaker on the
     same bet (0.12 = 12% higher); None when no other bookmaker's price was read.
-    Chance and Tipsport quote alike, so a tip at their price shows about 0."""
-    others = [float(p) for b, p in (r.get("all_books") or []) if b != r["book"] and p]
+    Chance and Tipsport are one company and always quote alike, so each is left
+    out when the other has the tip: a line only they price counts as "no other
+    bookmaker", not as 0% gap (fixed 21 Dec 2026)."""
+    own = VB_SISTER_BOOKS.get(r["book"], {r["book"]})
+    others = [float(p) for b, p in (r.get("all_books") or []) if b not in own and p]
     if not r["book"] or not others:
         return None
     return r["o"] / max(others) - 1
