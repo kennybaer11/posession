@@ -1496,7 +1496,9 @@ def admin_advice():
 
 # Bookmakers whose lines the aces project collects, as they are labelled here.
 TENNIS_BOOKS = {"betano": "Betano", "chance": "Chance", "manual": "Manual"}
-CS2_BOOK_PAGES = {"fortuna": "https://www.ifortuna.cz/sazeni/esport-counter-strike"}
+# Fallback when a CS2 tip has no match page of its own (book_url, from 20 Dec 2026).
+CS2_BOOK_PAGES = {"fortuna": "https://www.ifortuna.cz/sazeni/esport-counter-strike",
+                  "chance": "https://www.chance.cz/kurzy/esporty-188"}
 TENNIS_BOOK_SITES = {"betano": "https://www.betano.cz", "chance": "https://www.chance.cz",
                      "sazka": "https://www.allwyn.cz",   # SazkaBet (bpoints)
                      "fortuna": "https://www.ifortuna.cz"}   # bpoints
@@ -1898,7 +1900,7 @@ def _esport_page(view):
         if r["book"] == r["bookmaker"]:
             r["href"] = (TENNIS_BOOK_SITES.get(r["bookmaker"], "") + r["event_url"]) if r["event_url"] else None
         else:
-            r["href"] = CS2_BOOK_PAGES.get(r["book"])
+            r["href"] = r.get("book_url") or CS2_BOOK_PAGES.get(r["book"])
         r["key"] = "|".join([r["bookmaker"], r["event_id"], r["slot"]])
         r["match"] = f"{r['team1']} v {r['team2']}"
         r["who"] = {1: r["team1"], 2: r["team2"]}.get(r["team"])
