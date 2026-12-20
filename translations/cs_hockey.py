@@ -1,16 +1,18 @@
 """Czech for the hockey pages (hockey.html)."""
-_HOW = ("A watcher follows the line combinations NHL teams report on game days. A model built from every shift of "
-        "the last two seasons projects each player's chance of a point from their ice time, linemates and "
-        "power-play unit. When a team changes its lines, the watcher compares the new projection with the prices "
-        "at Fortuna (read automatically) and SazkaBet, Chance or Betano (copied by hand). A tip is a price at least 3%% "
-        "above the model's fair odds, on the side the change favours: a promoted player to score, a demoted one "
-        "not to. Overtime counts; a player who does not play is void.")
-_HOW_CS = ("Watcher sleduje sestavy formací, které týmy NHL hlásí v den zápasu. Model postavený na každém střídání "
-           "posledních dvou sezon odhaduje šanci každého hráče na kanadský bod podle jeho času na ledě, spoluhráčů "
-           "ve formaci a přesilovkové formace. Když tým změní formace, watcher porovná nový odhad s kurzy Fortuny "
-           "(načítané automaticky) a SazkaBetu, Chance nebo Betana (kopírované ručně). Tip je kurz aspoň o 3 %% nad "
-           "férovým kurzem modelu, na stranu, které změna pomáhá: povýšený hráč na bod, odsunutý bez bodu. "
-           "Prodloužení se počítá; hráč, který nenastoupí, je vrácen.")
+_HOW = ("A watcher follows the line combinations NHL teams report on game days. A model built from every "
+        "shift of the last two seasons measures how much a player's chance of a point moves with his line and"
+        " power-play unit. The fair price starts from the bookmakers' own price before the line news and "
+        "moves it by that change only. A tip is a price at least 5 percent above that fair price on a player the "
+        "change promoted, at Fortuna or Betano (read automatically) or SazkaBet and Chance (read by hand) "
+        "once the team's lines for the night are out. Overtime counts; a player who does not play is void. "
+        "Tips against a player (no point) are paused since 20 Dec 2026.")
+_HOW_CS = ("Watcher sleduje sestavy formací, které týmy NHL hlásí v den zápasu. Model postavený na každém "
+        "střídání posledních dvou sezon měří, jak se šance hráče na kanadský bod mění s jeho formací a "
+        "přesilovkovou formací. Férový kurz vychází z vlastního kurzu sázkových kanceláří před zprávou o "
+        "formacích a posouvá ho jen o tuto změnu. Tip je kurz aspoň o 5 procent nad férovým kurzem u hráče, "
+        "kterému změna pomohla, u Fortuny nebo Betana (načítané automaticky) nebo SazkaBetu a Chance "
+        "(načítané ručně), až když jsou formace týmu na daný večer venku. Prodloužení se počítá; hráč, který "
+        "nenastoupí, je vrácen. Tipy proti hráči (bez bodu) jsou od 20. 12. 2026 pozastavené.")
 
 CS = {
     "Hockey": "Hokej",
@@ -39,7 +41,8 @@ CS = {
         "zapisuje se při změně formací týmu, vyhodnocuje po zápase",
     "No open tip. New ones appear when a team changes its lines before a game.":
         "Žádný otevřený tip. Nové přibudou, když tým před zápasem změní formace.",
-    "the player did not play; not counted": "hráč nenastoupil; nezapočítává se",
+    "the player did not play, or withdrawn when the rules changed; not counted":
+        "hráč nenastoupil nebo byl tip stažen při změně pravidel; nezapočítává se",
     "%(wins)s of %(n)s won against a breakeven of %(be)s, %(z)s standard errors from it. Profit needs several hundred settled tips to mean much; the closing-line value tile says sooner whether the prices were genuinely good.":
         "Vyhráno %(wins)s z %(n)s proti hranici návratnosti %(be)s, %(z)s směrodatné chyby od ní. Zisk "
         "začne něco znamenat až po několika stech vyhodnocených tipů; dlaždice CLV dřív ukáže, jestli "
