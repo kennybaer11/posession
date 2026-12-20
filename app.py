@@ -2446,6 +2446,13 @@ def import_odds_parse_text(text):
 # settles past tips with the closing price, and push_db.py mirrors it all into
 # vb.tip. Paper trading: nothing here is recomputed or bet.
 
+# The strict rule, fixed on 20 Dec 2026 after the first 50 settled tips: the price
+# stands at least 10% above every other Czech bookmaker AND the model's edge is at
+# least 12%. It was chosen by looking at those tips, so only tips logged after
+# VB_STRICT_FROM count as its test; the older ones show the label for reference.
+VB_STRICT_GAP, VB_STRICT_EDGE = 0.10, 0.12
+VB_STRICT_FROM = datetime(2026, 12, 20, 17, 0, tzinfo=timezone.utc)
+
 VOLLEYBALL_BOOKS = {"iFortuna.cz": "Fortuna", "Tipsport.cz": "Tipsport",
                     "Chance.cz": "Chance", "Betano.cz": "Betano",
                     "Sazka": "SazkaBet"}
@@ -2518,6 +2525,9 @@ def _volleyball_page(view):
         r["side"] = _volleyball_side(r)
         r["gap"] = _volleyball_gap(r)
         r["gb"] = "one" if r["gap"] is None else ("out" if r["gap"] >= 0.10 else "in")
+        strict = (r["gap"] is not None and r["gap"] >= VB_STRICT_GAP
+                  and (r["e"] or 0) >= VB_STRICT_EDGE)
+        r["st"] = ("new" if r["created"] >= VB_STRICT_FROM else "old") if strict else "no"
         if r["status"] == "void":
             void.append(r)
         elif r["status"] == "settled":

@@ -67,7 +67,7 @@
       <tbody>
         {% for r in upcoming %}
         <tr class="advised">
-          <td class="l"><span class="chip ok">{{ r.bet }}</span>{% if r.many and r.main %} <span class="chip" title="{{ _('The largest edge of the tips on this match') }}">{{ _("main") }}</span>{% endif %}</td>
+          <td class="l"><span class="chip ok">{{ r.bet }}</span>{% if r.many and r.main %} <span class="chip" title="{{ _('The largest edge of the tips on this match') }}">{{ _("main") }}</span>{% endif %}{% if r.st != 'no' %} <span class="chip ok" title="{{ _('Strict rule: price at least 10%% above every other Czech bookmaker and edge at least 12%%') }}">{{ _("strict") }}</span>{% endif %}</td>
           <td class="l">{{ matchname(r) }}</td>
           <td class="l">{{ market(r) }}</td>
           <td class="num"><strong>{{ '%.2f'|format(r.o) }}</strong></td>
@@ -127,6 +127,11 @@
       <option value="in">{{ _("Within 10%% of the others") }}</option>
       <option value="one">{{ _("No other bookmaker to compare") }}</option>
     </select>
+    <select data-f="st" aria-label="{{ _('Strict rule') }}">
+      <option value="">{{ _("Any rule") }}</option>
+      <option value="new">{{ _("Strict rule, its test (logged from 20 Dec)") }}</option>
+      <option value="any">{{ _("Strict rule, including older tips") }}</option>
+    </select>
     <select data-f="main" aria-label="{{ _('Tips per match') }}">
       <option value="">{{ _("All tips") }}</option>
       <option value="1">{{ _("Main tip per match only") }}</option>
@@ -151,11 +156,11 @@
         <tr data-lg="{{ r.league or '' }}" data-bk="{{ r.bk }}" data-mkt="{{ r.mkt }}" data-side="{{ r.side }}"
             data-ob="{{ 'a' if r.o < 2 else ('b' if r.o < 3 else ('c' if r.o < 5 else 'd')) }}"
             data-hit="{{ 1 if r.won else 0 }}" data-t="{{ r.kickoff.timestamp()|int }}" data-o="{{ r.o }}"
-            data-clv="{{ r.clv if r.clv is not none else '' }}" data-gb="{{ r.gb }}" data-main="{{ 1 if r.main else 0 }}">
+            data-clv="{{ r.clv if r.clv is not none else '' }}" data-gb="{{ r.gb }}" data-main="{{ 1 if r.main else 0 }}" data-st="{{ r.st }}">
           <td class="l">{% if r.won %}<span class="chip ok">&#10003; {{ _("won") }}</span>{% else %}<span class="chip no">&#10007; {{ _("lost") }}</span>{% endif %}</td>
           <td class="l">{{ matchname(r) }}</td>
           <td class="l">{{ market(r) }}</td>
-          <td class="l">{{ r.bet }}{% if r.many and r.main %} <span class="chip" title="{{ _('The largest edge of the tips on this match') }}">{{ _("main") }}</span>{% endif %}</td>
+          <td class="l">{{ r.bet }}{% if r.many and r.main %} <span class="chip" title="{{ _('The largest edge of the tips on this match') }}">{{ _("main") }}</span>{% endif %}{% if r.st != 'no' %} <span class="chip ok" title="{{ _('Strict rule: price at least 10%% above every other Czech bookmaker and edge at least 12%%') }}">{{ _("strict") }}</span>{% endif %}</td>
           <td class="num"><strong>{{ r.score or '' }}</strong></td>
           <td class="num">{{ '%.2f'|format(r.o) }}</td>
           <td class="num {{ 'good' if r.pl > 0 else 'bad' }}">{{ '%+.2f'|format(r.pl) }}</td>
@@ -197,6 +202,11 @@
   show, adds its set handicaps from its own site, judged against the same fair odds. A 3:0 score
   and the same team's -2.5 sets are one bet: only the better price is kept.{% endtrans %}
   <br><br>
+  {% trans %}<strong>The strict rule</strong> marks a tip whose price stands at least 10% above
+  every other Czech bookmaker on the same bet and whose edge is at least 12%. It was set on
+  20 Dec 2026 after the first 50 settled tips, where such tips did far better than the rest; since
+  it was chosen by looking at those tips, only the ones logged from 20 Dec on test it.{% endtrans %}
+  <br><br>
   {% trans %}<strong>Closing-line value (CLV)</strong> compares the tip's price with the same
   bookmaker's price when the match started. Consistently beating the close is the earliest sign
   of a real edge, long before the profit can say so.{% endtrans %}
@@ -226,7 +236,8 @@
     let n = 0, won = 0, pl = 0, clvs = [];
     rows.forEach(tr => {
       const d = tr.dataset;
-      const show = Object.keys(want).every(k => k === 'days' ? +d.t >= since : d[k] === want[k]);
+      const show = Object.keys(want).every(k => k === 'days' ? +d.t >= since
+        : (k === 'st' && want.st === 'any') ? d.st !== 'no' : d[k] === want[k]);
       tr.hidden = !show;
       if (!show) return;
       const hit = d.hit === '1';

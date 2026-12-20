@@ -30,6 +30,18 @@ CS = {
     "No other bookmaker to compare": "Bez jiné kanceláře k porovnání",
     "Tips per match": "Tipy na zápas",
     "Main tip per match only": "Jen hlavní tip na zápas",
+    "strict": "přísné",
+    "Strict rule": "Přísné pravidlo",
+    "Strict rule: price at least 10%% above every other Czech bookmaker and edge at least 12%%":
+        "Přísné pravidlo: kurz aspoň o 10 %% nad všemi ostatními českými kancelářemi a výhoda aspoň 12 %%",
+    "Any rule": "Jakékoli pravidlo",
+    "Strict rule, its test (logged from 20 Dec)": "Přísné pravidlo, jeho test (zapsáno od 20. 12.)",
+    "Strict rule, including older tips": "Přísné pravidlo, včetně starších tipů",
+    "<strong>The strict rule</strong> marks a tip whose price stands at least 10%% above every other Czech bookmaker on the same bet and whose edge is at least 12%%. It was set on 20 Dec 2026 after the first 50 settled tips, where such tips did far better than the rest; since it was chosen by looking at those tips, only the ones logged from 20 Dec on test it.":
+        "<strong>Přísné pravidlo</strong> označuje tip, jehož kurz je aspoň o 10 %% vyšší než u všech "
+        "ostatních českých kanceláří na stejnou sázku a jehož výhoda je aspoň 12 %%. Bylo stanoveno "
+        "20. 12. 2026 po prvních 50 vyhodnocených tipech, kde si takové tipy vedly výrazně lépe než "
+        "ostatní; protože bylo zvoleno podle nich, testují ho jen tipy zapsané od 20. 12.",
     "Closing odds": "Závěrečný kurz",
     "CLV": "CLV",
     "The same bookmaker at the start": "Stejná sázková kancelář při začátku zápasu",
