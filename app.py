@@ -2688,13 +2688,16 @@ def _trade_kind(ticker):
 def _trade_eur(r):
     """Scans store Yahoo's USD prices with the EUR per USD rate of the moment;
     show euros, the Kraken account's currency. r["eur"] says whether it worked
-    (a scan from before the rate was recorded stays in dollars)."""
+    (a scan from before the rate was recorded stays in dollars). r["usd"] keeps
+    the dollar prices, shown alongside."""
     r = dict(r)
     fx = r.get("eur_per_usd")
+    r["usd"] = None
     if _trade_kind(r["ticker"]) == "fx":
         r["eur"] = True  # a currency pair is shown as its exchange rate
         return r
     if fx:
+        r["usd"] = {k: r.get(k) for k in ("price", "stop", "target")}
         for k in ("price", "stop", "target"):
             if r.get(k) is not None:
                 r[k] = r[k] * fx
@@ -2766,6 +2769,7 @@ def _trade_open():
         t["name"] = _trade_name(t["ticker"])
         px = prices.get(t["ticker"])
         t["now"] = px["price"] if px else None
+        t["now_usd"] = px["usd"]["price"] if px and px["usd"] else None
         t["now_at"] = px["scanned_at"] if px else None
         if t["now"] is not None:
             t["pnl_now"], t["r_now"] = _trade_result(t, t["now"])

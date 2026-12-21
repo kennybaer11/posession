@@ -9,6 +9,10 @@
   {%- if v is none -%}-{%- elif v >= 1000 -%}{{ '{:,.0f}'.format(v) }}{%- elif v >= 10 -%}{{ '%.2f'|format(v) }}{%- else -%}{{ '%.4f'|format(v) }}{%- endif -%}
 {%- endmacro %}
 
+{% macro usd(v) -%}
+  {%- if v is not none %}<div class="muted" style="font-size:11px">${{ px(v) }}</div>{% endif -%}
+{%- endmacro %}
+
 {% macro biaschip(b) -%}
   {%- if b == 'Long setup' -%}<span class="chip ok">{{ _("Long setup") }}</span>
   {%- elif b == 'Short / avoid' -%}<span class="chip no">{{ _("Short / avoid") }}</span>
@@ -44,7 +48,7 @@
           <td class="num">{{ px(t.entry) }}</td>
           <td class="num muted">{{ px(t.stop) }}</td>
           <td class="num muted">{{ px(t.target) }}</td>
-          <td class="num">{{ px(t.now) }}</td>
+          <td class="num">{{ px(t.now) }}{{ usd(t.now_usd) }}</td>
           {% if t.now is not none %}
           <td class="num {{ 'good' if t.pnl_now > 0 else ('bad' if t.pnl_now < 0 else '') }}">{{ '%+.2f'|format(t.pnl_now) }}</td>
           <td class="num {{ 'good' if t.r_now > 0 else ('bad' if t.r_now < 0 else '') }}">{{ '%+.2f'|format(t.r_now) }}</td>
@@ -61,7 +65,7 @@
 {% set hv = rows|selectattr('high_value')|list %}
 <div class="panel">
   <h2>{{ _("High-value setups") }} <span class="sub">&mdash; {% if scanned %}{{ _("scanned") }} {{ scanned|ago }}{% else %}{{ _("not scanned yet") }}{% endif %}
-    {%- if rows %} &middot; {% if eur %}{{ _("prices in EUR") }} <span title="{{ _('converted from USD at the rate of the scan') }}">(1 USD = {{ '%.4f'|format(fx) }} EUR)</span>{% else %}{{ _("prices in USD") }}{% endif %}{% endif %}</span></h2>
+    {%- if rows %} &middot; {% if eur %}{{ _("prices in EUR and USD") }} <span title="{{ _('converted from USD at the rate of the scan') }}">(1 USD = {{ '%.4f'|format(fx) }} EUR)</span>{% else %}{{ _("prices in USD") }}{% endif %}{% endif %}</span></h2>
   {% if hv %}
   <div class="tablewrap">
     <table>
@@ -72,11 +76,11 @@
         <tr class="advised">
           <td class="l"><strong>{{ r.name }}</strong>{% if r.kind == 'stock' %} <span class="muted" style="font-size:11px">{{ _("stock") }}</span>{% elif r.kind == 'fx' %} <span class="muted" style="font-size:11px">{{ _("forex") }}</span>{% endif %}</td>
           <td class="num"><strong>{{ '%+d'|format(r.score) }}</strong></td>
-          <td class="num">{{ px(r.price) }}</td>
+          <td class="num">{{ px(r.price) }}{% if r.usd %}{{ usd(r.usd.price) }}{% endif %}</td>
           <td class="l muted">{{ _(r.trend) }}</td>
           <td class="num">{{ '%.0f'|format(r.rsi) if r.rsi is not none else '-' }}</td>
           <td class="num">{{ '%.1fx'|format(r.relvol) if r.relvol is not none else '-' }}</td>
-          <td class="num" style="white-space:nowrap">{{ px(r.stop) }} / {{ px(r.target) }}</td>
+          <td class="num" style="white-space:nowrap">{{ px(r.stop) }} / {{ px(r.target) }}{% if r.usd %}<div class="muted" style="font-size:11px">${{ px(r.usd.stop) }} / ${{ px(r.usd.target) }}</div>{% endif %}</td>
           <td class="l" style="font-size:12.5px;min-width:240px">{% for s in r.signals %}<div>{{ s }}</div>{% endfor %}</td>
           <td class="l"><a href="{{ url_for('trade_journal', ticker=r.ticker, tf=tf) }}#new" style="font-size:12.5px;white-space:nowrap">{{ _("Log trade") }}</a></td>
         </tr>
@@ -113,13 +117,13 @@
           <td class="l"><strong>{{ r.name }}</strong>{% if r.kind == 'stock' %} <span class="muted" style="font-size:11px">{{ _("stock") }}</span>{% elif r.kind == 'fx' %} <span class="muted" style="font-size:11px">{{ _("forex") }}</span>{% endif %}</td>
           <td class="l">{{ biaschip(r.bias) }}</td>
           <td class="num"><strong>{{ '%+d'|format(r.score) }}</strong></td>
-          <td class="num">{{ px(r.price) }}</td>
+          <td class="num">{{ px(r.price) }}{% if r.usd %}{{ usd(r.usd.price) }}{% endif %}</td>
           <td class="num {{ 'good' if r.change_pct > 0 else ('bad' if r.change_pct < 0 else '') }}" data-v="{{ r.change_pct }}">{{ '%+.1f%%'|format(r.change_pct) }}</td>
           <td class="l muted">{{ _(r.trend) }}</td>
           <td class="num {{ 'good' if r.rsi is not none and r.rsi < 30 else ('bad' if r.rsi is not none and r.rsi > 70 else '') }}">{{ '%.0f'|format(r.rsi) if r.rsi is not none else '-' }}</td>
           <td class="num {{ 'good' if r.relvol and r.relvol >= 1.5 }}">{{ '%.1fx'|format(r.relvol) if r.relvol is not none else '-' }}</td>
           <td class="num muted" data-v="{{ r.atr_pct }}">{{ '%.1f%%'|format(r.atr_pct) }}</td>
-          <td class="num muted" style="white-space:nowrap">{{ px(r.stop) }} / {{ px(r.target) }}</td>
+          <td class="num muted" style="white-space:nowrap">{{ px(r.stop) }} / {{ px(r.target) }}{% if r.usd %}<div class="muted" style="font-size:11px">${{ px(r.usd.stop) }} / ${{ px(r.usd.target) }}</div>{% endif %}</td>
           <td class="l" style="font-size:12.5px;min-width:260px">
             {% for s in r.signals %}<div>{{ s }}</div>{% else %}<span class="muted">-</span>{% endfor %}
           </td>
