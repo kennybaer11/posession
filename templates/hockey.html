@@ -92,7 +92,11 @@
           <td class="num"><strong>{{ '%d/10'|format(r.stake) if r.stake else '-' }}</strong></td>
           <td class="l muted">{{ r.kickoff|dt('%d %b %H:%M') }}{% if r.started %} <span class="chip">{{ _("started") }}</span>{% endif %}</td>
           <td class="l">{{ book(r) }}</td>
-          <td class="l muted" style="font-size:12px;max-width:340px">{{ (r.reason or '')|replace('lines changed: ', '') }}</td>
+          {# table cells never wrap (style.css); this one holds several moves, so let it wrap, one move per line #}
+          <td class="l muted" style="font-size:12px;white-space:normal;min-width:260px;max-width:380px;line-height:1.45">
+            {%- for m in ((r.reason or '')|replace('lines changed:', '')).split('|') if m|trim -%}
+            {{ m|trim }}{% if not loop.last %}<br>{% endif %}
+            {%- endfor -%}</td>
           <td class="l muted" style="font-size:12px">{{ r.created|dt('%d %b %H:%M') }}</td>
         </tr>
         {% endfor %}
