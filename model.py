@@ -324,6 +324,12 @@ def verdict(results):
 KELLY_FRACTION = {"PL": 0.5, "LaLiga": 0.5, "BL1": 0.5}
 DEFAULT_KELLY_FRACTION = 0.25
 
+# The smallest edge worth a bet, in probability points over the breakeven.
+# Raised from 0 to 4 points on 22 Dec 2026 (user's call): on 223 settled bets
+# the quarter with edges under 3 points returned -10% and the 1/10 tips -9%
+# (-883 CZK), while every band above 3 points made money.
+MIN_EDGE = 0.04
+
 
 def choose_side(p_over, over_odds, under_odds, n_settled=0, competition=None):
     """With both prices quoted, work out which side (if either) to back.
@@ -354,6 +360,10 @@ def choose_side(p_over, over_odds, under_odds, n_settled=0, competition=None):
         return (None, p, edge, 0,
                 f"best side is {side} at {odds:.2f}, still {abs(edge):.1%} "
                 f"short of its {implied(odds):.1%} breakeven")
+    if edge < MIN_EDGE:
+        return (None, p, edge, 0,
+                f"best side is {side} at {odds:.2f}, edge {edge:+.1%} - "
+                f"under the {MIN_EDGE:.0%} minimum")
     rating, why = stake_rating(p, odds, n_settled,
                                KELLY_FRACTION.get(competition, DEFAULT_KELLY_FRACTION))
     return side, p, edge, rating, why
