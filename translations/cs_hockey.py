@@ -6,7 +6,8 @@ _HOW = ("A watcher follows the line combinations NHL teams report on game days. 
         "change promoted, at Fortuna or Betano (read automatically) or SazkaBet and Chance (read by hand) "
         "once the team's lines for the night are out. Overtime counts; a player who does not play is void. "
         "Tips against a player (no point) are paused since 20 Dec 2026, except for a player moved down two "
-        "lines or off the first power play. At most two tips per team per game, the two with the biggest edge.")
+        "lines or off the first power play. At most two tips per team per game, the two with the biggest edge. "
+        "An edge above 12 percent is a tip only if a second bookmaker also shows at least 5 percent.")
 _HOW_CS = ("Watcher sleduje sestavy formací, které týmy NHL hlásí v den zápasu. Model postavený na každém "
         "střídání posledních dvou sezon měří, jak se šance hráče na kanadský bod mění s jeho formací a "
         "přesilovkovou formací. Férový kurz vychází z vlastního kurzu sázkových kanceláří před zprávou o "
@@ -15,7 +16,8 @@ _HOW_CS = ("Watcher sleduje sestavy formací, které týmy NHL hlásí v den zá
         "(načítané ručně), až když jsou formace týmu na daný večer venku. Prodloužení se počítá; hráč, který "
         "nenastoupí, je vrácen. Tipy proti hráči (bez bodu) jsou od 20. 12. 2026 pozastavené, kromě hráče "
         "posunutého o dvě formace níž nebo z první přesilovky. Nejvýš dva tipy na tým a zápas, ty dva s "
-        "největší výhodou.")
+        "největší výhodou. Výhoda nad 12 procent je tip, jen když aspoň 5 procent ukazuje i druhá sázková "
+        "kancelář.")
 
 CS = {
     "Hockey": "Hokej",
