@@ -17,3 +17,5 @@
 # and "once": a first run within 10 minutes of a deploy, until one succeeds (the marker in /home/app/vb).
 5 10,16 * * * flock -w 3600 /home/app/locks/vb.lock /home/app/scraper/deploy/run_vb.sh >> /home/app/logs/vb.log 2>&1
 */10 * * * * flock -n /home/app/locks/vb.lock /home/app/scraper/deploy/run_vb.sh once >> /home/app/logs/vb.log 2>&1
+# hokej project: takes over the NHL line-change watch while the laptop is silent - see run_hokej.sh.
+*/5 * * * * flock -n /home/app/locks/hokej.lock /home/app/scraper/deploy/run_hokej.sh >> /home/app/logs/hokej.log 2>&1
