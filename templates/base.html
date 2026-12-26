@@ -42,6 +42,7 @@
   {% elif section == 'hockey' %}
     <a href="{{ url_for('hockey') }}"         class="{{ 'on' if request.endpoint == 'hockey' }}">{{ _("Tips") }}</a>
     <a href="{{ url_for('hockey_results') }}" class="{{ 'on' if request.endpoint == 'hockey_results' }}">{{ _("Results") }}</a>
+    <a href="{{ url_for('hockey_pulls') }}"   class="{{ 'on' if request.endpoint == 'hockey_pulls' }}">{{ _("Goalie pulls") }}</a>
   {% elif section == 'volleyball' %}
     <a href="{{ url_for('volleyball') }}"         class="{{ 'on' if request.endpoint == 'volleyball' }}">{{ _("Tips") }}</a>
     <a href="{{ url_for('volleyball_results') }}" class="{{ 'on' if request.endpoint == 'volleyball_results' }}">{{ _("Results") }}</a>

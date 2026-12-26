@@ -2635,6 +2635,58 @@ def _hockey_page(view):
                            void=void, totals=totals, verdict=call, mine=mine, user=session.get("admin"))
 
 
+# Goalie pulls at three down, seven European leagues: nhlmodel/pulls.py replaces both tables
+# once a day (hockey.pull = one row per situation, hockey.pull_team = the coach now and the chance).
+HOCKEY_LEAGUES = {"fi": ("Liiga", "Finland"), "de": ("DEL", "Germany"), "ch": ("National League", "Switzerland"),
+                  "at": ("ICE Hockey League", "Austria"), "se": ("SHL", "Sweden"),
+                  "dk": ("Metal Ligaen", "Denmark"), "cz": ("Extraliga", "Czechia")}
+
+
+@app.route("/hockey/pulls")
+def hockey_pulls():
+    """Which teams empty the net when they trail by three, when, and what happened next."""
+    ready = one("SELECT to_regclass('hockey.pull') AS a, to_regclass('hockey.pull_team') AS b")
+    rows = teams = []
+    if ready["a"] and ready["b"]:
+        rows = [dict(r) for r in query("SELECT * FROM hockey.pull ORDER BY day DESC, league, team")]
+        teams = [dict(r) for r in query("""SELECT *, chance::float AS p FROM hockey.pull_team
+                                            ORDER BY chance DESC, n DESC, team""")]
+    clean = [r for r in rows if not r["late"]]
+
+    def total(x):
+        p = [r for r in x if r["pulled"]]
+        ats = sorted(r["at"] for r in p)
+        return {"n": len(x), "k": len(p), "rate": len(p) / len(x) if x else None,
+                **{h: sum(r["how"] == h for r in p) for h in ("pp", "ev", "sh")},
+                "at": ats[len(ats) // 2] if ats else None, "first_at": ats[0] if ats else None,
+                "scored": sum(r["first"] == "for" for r in p), "conceded": sum(r["first"] == "against" for r in p),
+                "nothing": sum(r["first"] is None for r in p)}
+
+    games = {t["league"]: t["games"] for t in teams}
+    leagues = [{"code": c, "name": n, "country": country, "games": games.get(c, 0),
+                **total([r for r in clean if r["league"] == c])}
+               for c, (n, country) in HOCKEY_LEAGUES.items() if any(r["league"] == c for r in clean)]
+    # every current team over both seasons, whoever coached it
+    stats = []
+    for t in teams:
+        mine = [r for r in clean if (r["league"], r["team"]) == (t["league"], t["team"])]
+        now = [r for r in mine if r["season"] == max(x["season"] for x in rows)]
+        stats.append({"team": t["team"], "league": t["league"], **total(mine),
+                      "n_now": len(now), "k_now": sum(r["pulled"] for r in now)})
+    stats.sort(key=lambda t: (-t["k"], t["n"], t["team"]))
+    return render_template("hockey_pulls.html", rows=clean, teams=teams, stats=stats, leagues=leagues, totals=total(clean),
+                           names=HOCKEY_LEAGUES, late=len(rows) - len(clean),
+                           data_start=f"{min((r["season"] for r in rows), default=0)}-10-01",
+                           season_start=f"{max((r["season"] for r in rows), default=0)}-08-15",
+                           updated=max((t["updated"] for t in teams), default=None))
+
+
+@app.template_filter("mmss")
+def _mmss(value):
+    """Seconds of play as 57:12."""
+    return "-" if value is None else "%d:%02d" % divmod(int(value), 60)
+
+
 @app.route("/hockey/placed", methods=["POST"])
 @members_only
 def hockey_placed():

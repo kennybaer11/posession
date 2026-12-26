@@ -64,4 +64,61 @@ CS = {
         "zápasem. Pokud kanceláře opravdu reagují na změny formací pomalu, tipy budou lepší než závěrečný "
         "kurz dlouho předtím, než to ukáže zisk.",
     "Open the match at the bookmaker": "Otevřít zápas u sázkové kanceláře",
+    # goalie pulls (hockey_pulls.html)
+    "Goalie pulls": "Odvolání gólmana",
+    "Goalie pulls at three goals down": "Odvolání gólmana při ztrátě tří gólů",
+    "By team": "Podle týmu",
+    "both seasons, click a team to see its games": "obě sezony, kliknutím na tým zobrazíte jeho zápasy",
+    "This season": "Tato sezona",
+    "Pulled / situations this season": "Odvolali / situace v této sezoně",
+    "power play": "přesilovka", "shorthanded": "oslabení", "even strength": "pět na pět",
+    "No data yet.": "Zatím žádná data.",
+    "Pulled the goalie": "Odvolali gólmana",
+    "situations": "situací",
+    "of them on a power play": "z toho v přesilovce",
+    "Typical time of the pull": "Obvyklý čas odvolání",
+    "earliest": "nejdřív",
+    "Scored next": "Další gól dali", "Conceded next": "Další gól dostali",
+    "scored next": "další gól dali", "conceded next": "další gól dostali",
+    "By league": "Podle ligy", "League": "Liga", "Games": "Zápasy", "Situations": "Situace",
+    "Trailed by exactly three after 50:00": "Po 50:00 prohrávali přesně o tři",
+    "Pulled": "Odvolali", "pulled": "odvolali", "Rate": "Podíl", "On power play": "V přesilovce",
+    "Even strength": "Pět na pět", "Typical time": "Obvyklý čas", "Earliest": "Nejdřív",
+    "No more goals": "Bez dalšího gólu", "no more goals": "bez dalšího gólu",
+    "Finland": "Finsko", "Germany": "Německo", "Switzerland": "Švýcarsko", "Austria": "Rakousko",
+    "Sweden": "Švédsko", "Denmark": "Dánsko", "Czechia": "Česko",
+    "Teams and coaches": "Týmy a trenéři", "will they pull next time?": "odvolají příště?",
+    "All leagues": "Všechny ligy", "All coaches": "Všichni trenéři",
+    "New coach this season": "Nový trenér v této sezoně",
+    "Chance next time": "Šance příště",
+    "The coach's record, drawn towards the league average because the samples are small":
+        "Bilance trenéra přitažená k průměru ligy, protože případů je málo",
+    "Coach": "Trenér", "Since": "Od",
+    "Coach pulled": "Trenér odvolal", "Team pulled": "Tým odvolal", "Coach before": "Předchozí trenér",
+    "Pulled / situations under this coach, at any club in these leagues":
+        "Odvolání / situace pod tímto trenérem, v kterémkoli klubu těchto lig",
+    "Pulled / situations of the team, all coaches": "Odvolání / situace týmu, všichni trenéři",
+    "Empty-net goals": "Góly při prázdné brance",
+    "Goals with the net empty, for and against": "Góly při prázdné brance, vstřelené a obdržené",
+    "new": "nový", "teams": "týmů",
+    "Every situation": "Všechny situace", "newest first": "od nejnovější",
+    "Pulled or not": "Odvolali i neodvolali", "Not pulled": "Neodvolali", "not pulled": "neodvolali",
+    "Strength": "Počet hráčů", "Any strength": "Jakýkoli počet hráčů",
+    "Both seasons": "Obě sezóny",
+    "Opponent": "Soupeř", "After 60 min": "Po 60 min", "%(year)s or earlier": "%(year)s nebo dřív", "Pulled at": "Odvolání",
+    "What happened next": "Co bylo dál", "scored": "dali", "conceded": "dostali",
+    "home": "doma", "away": "venku",
+    "How it is counted.": "Jak se počítá.",
+    "A situation is a team trailing by exactly three goals for at least a minute after 50:00, or pulling its goalie at three down earlier in the third period. The %(late)s cases where the third goal itself went into the empty net are left out, and so are goalies who left only for a delayed penalty. The chance for next time is the current coach's own record, drawn towards the league average because he usually has only a few such games. A new coach starts near that average.":
+        "Situace je tým, který po 50:00 aspoň minutu prohrává přesně o tři góly, nebo při ztrátě tří gólů "
+        "odvolá gólmana už dřív ve třetí třetině. Nepočítá se %(late)s případů, kdy třetí gól padl až do "
+        "prázdné branky, ani gólman, který odjel jen při odloženém vyloučení. Šance příště je vlastní bilance "
+        "současného trenéra přitažená k průměru ligy, protože takových zápasů má obvykle jen pár. Nový trenér "
+        "začíná blízko průměru.",
+    "Times come from the official game reports. In Czechia the report gives only the goalie's minutes, so the time is worked out from them and the goals; ~ marks an estimate. The Danish report leaves out roughly one pull in six, so the real Danish rate is a little higher. The coaches in Finland and Germany come from Wikipedia and the clubs' pages, elsewhere from the game report.":
+        "Časy jsou z oficiálních zápisů. V Česku zápis uvádí jen odchytané minuty, čas je proto dopočítaný z "
+        "nich a z gólů; ~ značí odhad. V dánském zápisu chybí zhruba každé šesté odvolání, skutečný dánský "
+        "podíl je tedy o něco vyšší. Trenéři ve Finsku a Německu jsou z Wikipedie a stránek klubů, jinde ze "
+        "zápisu o utkání.",
+    "Updated": "Aktualizováno",
 }
