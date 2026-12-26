@@ -41,10 +41,10 @@
 <div class="panel">
   <h2>{{ _("The goalie is out: will there be a goal?") }} <span class="sub">&mdash; {{ _("by either team, all teams together") }}</span></h2>
   <div class="tablewrap"><table id="out">
-    <thead><tr><th class="l">{{ _("Pulled with") }}</th><th>{{ _("Chance of a goal") }}</th><th>{{ _("Goal / pulls") }}</th><th>{{ _("Trailing team scored") }}</th><th>{{ _("Leading team scored") }}</th></tr></thead>
+    <thead><tr><th class="l">{{ _("Pulled with") }}</th><th>{{ _("Chance of a goal") }}</th><th title="{{ _('1 / chance, without a bookmaker margin') }}">{{ _("Fair odds") }}</th><th>{{ _("Goal / pulls") }}</th><th>{{ _("Trailing team scored") }}</th><th>{{ _("Leading team scored") }}</th></tr></thead>
     <tbody>
     {% for o in out %}
-    <tr><td class="l">{{ _("about %(m)s min left", m=o.min) }}</td><td class="num"><strong>{{ '%.0f%%'|format(100 * o.goal / o.n) if o.n else '-' }}</strong></td><td class="num">{{ o.goal }} / {{ o.n }}</td>
+    <tr><td class="l">{{ _("about %(m)s min left", m=o.min) }}</td><td class="num"><strong>{{ '%.0f%%'|format(100 * o.goal / o.n) if o.n else '-' }}</strong></td><td class="num"><strong>{{ '%.2f'|format(o.n / o.goal) if o.goal else '-' }}</strong></td><td class="num">{{ o.goal }} / {{ o.n }}</td>
       <td class="num good">{{ o.own }}</td><td class="num bad">{{ o.opp }}</td></tr>
     {% endfor %}
     </tbody>

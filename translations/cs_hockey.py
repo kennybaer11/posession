@@ -72,7 +72,7 @@ CS = {
     "Pulls from": "Odvolá od", "Minutes left": "Zbývá minut", "Pulled and then a goal": "Odvolali a pak padl gól",
     "Any goal, pulled or not": "Gól s odvoláním i bez",
     "The goalie is out: will there be a goal?": "Gólman je venku: padne gól?", "by either team, all teams together": "na kteroukoli stranu, všechny týmy dohromady",
-    "Pulled with": "Odvolání", "about %(m)s min left": "asi %(m)s min před koncem", "Chance of a goal": "Šance na gól", "Goal / pulls": "Gól / odvolání",
+    "Pulled with": "Odvolání", "about %(m)s min left": "asi %(m)s min před koncem", "Chance of a goal": "Šance na gól", "Fair odds": "Férový kurz", "1 / chance, without a bookmaker margin": "1 / šance, bez marže sázkovky", "Goal / pulls": "Gól / odvolání",
     "Trailing team scored": "Skóroval prohrávající", "Leading team scored": "Skóroval vedoucí",
     "Three down with 5, 4 and 3 minutes left": "Ztráta tří gólů 5, 4 a 3 minuty před koncem",
     "do they pull, and does either team score after that?": "odvolají a padne pak gól na kteroukoli stranu?",
