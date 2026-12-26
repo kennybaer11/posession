@@ -79,8 +79,8 @@ CS = {
     "Any goal from that minute on, pulled or not": "Jakýkoli gól od té minuty, s odvoláním i bez",
     "If they trail by three with this much time left: they pull the goalie before the end":
         "Když v tu chvíli prohrávají o tři: šance, že do konce gólmana odvolají",
-    "Pulls from 5, 4, 3 min is the chance that a team three down with that many minutes left pulls the goalie at some point from then on: its coach's record, drawn towards the league. Whether a goal follows is in the first table. Pulled with about 5 minutes left means 4:30 to 5:30.":
-        "Odvolá od 5, 4, 3 min je šance, že tým, který v tu chvíli prohrává o tři góly, do konce gólmana odvolá: bilance trenéra přitažená k lize. Jestli pak padne gól, ukazuje první tabulka. Asi 5 minut před koncem znamená 4:30 až 5:30.",
+    "Pulls from 5, 4, 3 min is the chance that a team three down with that many minutes left pulls the goalie at some point from then on: its coach's record of last season and this one, drawn towards the league. Whether a goal follows is in the first table. Pulled with about 5 minutes left means 4:30 to 5:30.":
+        "Odvolá od 5, 4, 3 min je šance, že tým, který v tu chvíli prohrává o tři góly, do konce gólmana odvolá: bilance trenéra za minulou i tuto sezonu přitažená k lize. Jestli pak padne gól, ukazuje první tabulka. Asi 5 minut před koncem znamená 4:30 až 5:30.",
     "Every coach": "Každý trenér",
     "his own record at all his clubs, what to expect when he takes over a team": "jeho vlastní bilance ve všech klubech, co čekat, když převezme tým",
     "Coaching now": "Právě trénují",
@@ -94,14 +94,12 @@ CS = {
     "Where": "Kde",
     "no games in these leagues yet": "v těchto ligách zatím žádný zápas",
     "coaches": "trenérů",
-    "Every coach shows all seasons we have, from 2025/26 on, in these seven leagues only. It does not change the chances above.": "Každý trenér ukazuje všechny sezony, které máme, od 2025/26, a jen těchto sedm lig. Na šance výše nemá vliv.",
+    "Every coach shows all seasons we have, from 2025/26 on, in these seven leagues only. The chances above use the coach's last season and this one; everything else counts only this season. Until the end of October last season is added everywhere, because there are too few games yet.": "Každý trenér ukazuje všechny sezony, které máme, od 2025/26, a jen těchto sedm lig. Šance výše berou trenérovu minulou i tuto sezonu, všechno ostatní jen tuto. Do konce října se minulá sezona přidává všude, protože zápasů je zatím málo.",
     "Tomorrow": "Zítra", "Who plays": "Kdo hraje", "No games.": "Nehraje se.", "Next games": "Další zápasy",
     "Prague time, highest pull rate first": "pražský čas, nejvyšší podíl odvolání první",
     "Time": "Čas",
     "By team": "Podle týmu",
     "last season and this one": "minulá a tato sezona", "click a team to see its games": "kliknutím na tým zobrazíte jeho zápasy",
-    "Only this season counts. Until the end of October last season is added, because there are too few games yet.":
-        "Počítá se jen tato sezona. Do konce října se přidává i minulá, protože zápasů je zatím málo.",
     "This season": "Tato sezona",
     "Pulled / situations this season": "Odvolali / situace v této sezoně",
     "power play": "přesilovka", "shorthanded": "oslabení", "even strength": "pět na pět",
@@ -124,8 +122,8 @@ CS = {
     "All leagues": "Všechny ligy", "All coaches": "Všichni trenéři",
     "New coach since the last pull": "Nový trenér od posledního odvolání",
     "Chance next time": "Šance příště",
-    "The coach's record, drawn towards the league average because the samples are small":
-        "Bilance trenéra přitažená k průměru ligy, protože případů je málo",
+    "The coach's record of last season and this one at all his clubs, drawn towards the league average because the samples are small":
+        "Bilance trenéra za minulou i tuto sezonu ve všech klubech, přitažená k průměru ligy, protože případů je málo",
     "Coach": "Trenér", "Since": "Od",
     "Coach pulled": "Trenér odvolal", "Team pulled": "Tým odvolal", "Coach before": "Předchozí trenér",
     "Pulled / situations under this coach, at any club in these leagues":
@@ -142,11 +140,11 @@ CS = {
     "What happened next": "Co bylo dál", "scored": "dali", "conceded": "dostali",
     "home": "doma", "away": "venku",
     "How it is counted.": "Jak se počítá.",
-    "A situation is a team trailing by exactly three goals for at least a minute after 50:00, or pulling its goalie at three down earlier in the third period. When the third goal came after 57:00, it counts only if they pulled. The %(late)s cases where the third goal itself went into the empty net are left out, and so are goalies who left only for a delayed penalty. The chance for next time is the current coach's own record, drawn towards the league average because he usually has only a few such games. A new coach starts near that average.":
+    "A situation is a team trailing by exactly three goals for at least a minute after 50:00, or pulling its goalie at three down earlier in the third period. When the third goal came after 57:00, it counts only if they pulled. The %(late)s cases where the third goal itself went into the empty net are left out, and so are goalies who left only for a delayed penalty. The chance for next time is the current coach's own record of last season and this one, drawn towards the league average because he usually has only a few such games. A new coach starts near that average.":
         "Situace je tým, který po 50:00 aspoň minutu prohrává přesně o tři góly, nebo při ztrátě tří gólů "
         "odvolá gólmana už dřív ve třetí třetině. Když třetí gól padl až po 57:00, počítá se jen tehdy, když gólmana odvolal. Nepočítá se %(late)s případů, kdy třetí gól padl až do "
         "prázdné branky, ani gólman, který odjel jen při odloženém vyloučení. Šance příště je vlastní bilance "
-        "současného trenéra přitažená k průměru ligy, protože takových zápasů má obvykle jen pár. Nový trenér "
+        "současného trenéra za minulou i tuto sezonu přitažená k průměru ligy, protože takových zápasů má obvykle jen pár. Nový trenér "
         "začíná blízko průměru.",
     "Times come from the official game reports. In Czechia the report gives only the goalie's minutes, so the time is worked out from them and the goals; ~ marks an estimate. The Danish report leaves out roughly one pull in six, so the real Danish rate is a little higher. The coaches in Finland and Germany come from Wikipedia and the clubs' pages, elsewhere from the game report.":
         "Časy jsou z oficiálních zápisů. V Česku zápis uvádí jen odchytané minuty, čas je proto dopočítaný z "
