@@ -68,6 +68,7 @@ CS = {
     "Goalie pulls": "Odvolání gólmana",
     "Goalie pulls at three goals down": "Odvolání gólmana při ztrátě tří gólů",
     "Today": "Dnes",
+    "Last 5": "Posl. 5", "pulled on a power play": "odvolali v přesilovce", "newest on the right": "nejnovější vpravo",
     "Tomorrow": "Zítra", "Who plays": "Kdo hraje", "No games.": "Nehraje se.", "Next games": "Další zápasy",
     "Prague time, highest pull rate first": "pražský čas, nejvyšší podíl odvolání první",
     "Time": "Čas",

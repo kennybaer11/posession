@@ -8,8 +8,23 @@
   {% if h == 'pp' %}<span class="chip ok">{{ _("power play") }}</span>{% elif h == 'sh' %}<span class="chip wa">{{ _("shorthanded") }}</span>{% else %}<span class="chip">{{ _("even strength") }}</span>{% endif %}
 {%- endmacro %}
 
+{# the last five situations, oldest first: a short bar = not pulled, so it also reads without colour #}
+{% macro last5(x) -%}
+<td class="l" data-v="{{ (x|selectattr('pulled')|list|length / x|length) if x else '' }}"><span class="last5" role="img" aria-label="{% for r in x %}{{ (_('power play') if r.how == 'pp' else _('pulled')) if r.pulled else _('not pulled') }}{{ ', ' if not loop.last }}{% endfor %}">
+  {%- for r in x %}<i class="{{ ('pp' if r.how == 'pp' else 'yes') if r.pulled else 'no' }}" title="{{ r.day|dt('%d %b %Y') }} {{ r.opp }} {{ r.score_for }}:{{ r.score_against }}, {{ (_('pulled') ~ ' ' ~ r.at|mmss ~ ', ' ~ (_('power play') if r.how == 'pp' else _('shorthanded') if r.how == 'sh' else _('even strength'))) if r.pulled else _('not pulled') }} ({{ r.coach or '-' }})"></i>{% endfor -%}
+</span></td>
+{%- endmacro %}
+
+{% macro legend() -%}
+<div class="last5key"><span class="last5"><i class="yes"></i></span> {{ _("pulled") }} <span class="last5"><i class="pp"></i></span> {{ _("pulled on a power play") }} <span class="last5"><i class="no"></i></span> {{ _("not pulled") }} &middot; {{ _("newest on the right") }}</div>
+{%- endmacro %}
+
 {% block content %}
-<style>#today th, #stats th, #teams th, #log th { white-space: normal; vertical-align: bottom; }#today button, #stats button { all: unset; cursor: pointer; font-weight: 700; } #today button:hover, #stats button:hover { text-decoration: underline; } #today button:focus-visible, #stats button:focus-visible { outline: 2px solid currentColor; }.tfilter button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); font-weight: 600; }@media (max-width: 640px) { #today td:nth-child(2) { white-space: normal; min-width: 96px; } #today td, #today th { padding-left: 5px; padding-right: 5px; } }</style>
+<style>#today th, #stats th, #teams th, #log th { white-space: normal; vertical-align: bottom; }#today button, #stats button { all: unset; cursor: pointer; font-weight: 700; } #today button:hover, #stats button:hover { text-decoration: underline; } #today button:focus-visible, #stats button:focus-visible { outline: 2px solid currentColor; }.tfilter button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); font-weight: 600; }#today td.l:not(.num) { white-space: normal; } #today td:nth-child(2) { min-width: 96px; } #today td, #today th { padding-left: 5px; padding-right: 5px; }
+.last5 { display: inline-flex; gap: 3px; align-items: flex-end; height: 18px; vertical-align: middle; }
+.last5 i { width: 8px; height: 18px; border-radius: 2px; background: #2e9e5b; } .last5 i.pp { background: #e6b422; } .last5 i.no { height: 8px; background: #d64545; }
+.last5key { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; } .last5key .last5 { margin-left: 8px; } .last5key .last5:first-child { margin-left: 0; }
+</style>
 {% if not rows %}
 <div class="empty">{{ _("No data yet.") }}</div>
 {% else %}
@@ -32,9 +47,10 @@
     <select data-f="lg" aria-label="{{ _('League') }}"><option value="">{{ _("All leagues") }}</option>{% for l in leagues if l.code in playing|map(attribute='league')|list %}<option value="{{ l.code }}">{{ l.name }}</option>{% endfor %}</select>
     <div class="tsum" aria-live="polite"></div>
   </div>
+  {{ legend() }}
   <div class="tablewrap"><table class="sortable" id="today">
     <thead><tr><th class="l">{{ _("Time") }}</th><th class="l">{{ _("Team") }}</th>
-      <th title="{{ _('Pulled / situations of the team, all coaches') }}">{{ _("Rate") }}</th><th>{{ _("Team pulled") }}</th>
+      <th title="{{ _('Pulled / situations of the team, all coaches') }}">{{ _("Rate") }}</th><th class="l">{{ _("Last 5") }}</th><th>{{ _("Team pulled") }}</th>
       <th title="{{ _('The coach\'s record, drawn towards the league average because the samples are small') }}">{{ _("Chance next time") }}</th><th class="l">{{ _("Opponent") }}</th><th class="l">{{ _("League") }}</th>
       <th class="l">{{ _("Coach") }}</th><th title="{{ _('Pulled / situations under this coach, at any club in these leagues') }}">{{ _("Coach pulled") }}</th>
       <th>{{ _("On power play") }}</th><th>{{ _("Typical time") }}</th></tr></thead>
@@ -44,7 +60,7 @@
     <tr data-lg="{{ t.league }}" data-day="{{ t.start.date() }}"{{ ' hidden' if t.start.date() != show_day }}><td class="l num" data-v="{{ t.start.isoformat() }}">{{ t.start.strftime('%H:%M') }}</td>
       <td class="l" data-v="{{ t.team }}"><button type="button" data-team="{{ t.team }}">{{ t.team }}</button> <span class="muted">{{ _("home") if t.home else _("away") }}</span></td>
       
-      <td class="num" data-v="{{ t.rate if t.n else '' }}"><strong>{{ '%.0f%%'|format(100 * t.rate) if t.n else '-' }}</strong></td><td class="num">{{ t.k }} / {{ t.n }}</td>
+      <td class="num" data-v="{{ t.rate if t.n else '' }}"><strong>{{ '%.0f%%'|format(100 * t.rate) if t.n else '-' }}</strong></td>{{ last5(t.last) }}<td class="num">{{ t.k }} / {{ t.n }}</td>
       <td class="num" data-v="{{ c.p }}">{{ '%.0f%%'|format(100 * c.p) }}</td><td class="l">{{ t.opp }}</td><td class="l muted">{{ names[t.league][0] }}</td>
       <td class="l">{{ c.coach }}{% if c.prev and c.since and c.since.isoformat() >= season_start %} <span class="chip wa">{{ _("new") }}</span>{% endif %}</td>
       <td class="num" data-v="{{ (c.k / c.n) if c.n else '' }}">{{ c.k }} / {{ c.n }}</td>
@@ -61,14 +77,15 @@
     <select data-f="lg" aria-label="{{ _('League') }}"><option value="">{{ _("All leagues") }}</option>{% for l in leagues %}<option value="{{ l.code }}">{{ l.name }}</option>{% endfor %}</select>
     <div class="tsum" aria-live="polite"></div>
   </div>
+  {{ legend() }}
   <div class="tablewrap"><table class="sortable" id="stats">
     <thead><tr><th class="l">{{ _("Team") }}</th><th class="l">{{ _("League") }}</th><th title="{{ _('Trailed by exactly three after 50:00') }}">{{ _("Situations") }}</th>
-      <th>{{ _("Pulled") }}</th><th>{{ _("Rate") }}</th><th title="{{ _('Pulled / situations this season') }}">{{ _("This season") }}</th><th>{{ _("On power play") }}</th><th>{{ _("Even strength") }}</th><th>{{ _("Typical time") }}</th><th>{{ _("Earliest") }}</th>
+      <th>{{ _("Pulled") }}</th><th>{{ _("Rate") }}</th><th class="l">{{ _("Last 5") }}</th><th title="{{ _('Pulled / situations this season') }}">{{ _("This season") }}</th><th>{{ _("On power play") }}</th><th>{{ _("Even strength") }}</th><th>{{ _("Typical time") }}</th><th>{{ _("Earliest") }}</th>
       <th>{{ _("Scored next") }}</th><th>{{ _("Conceded next") }}</th><th>{{ _("No more goals") }}</th></tr></thead>
     <tbody>
     {% for t in stats %}
     <tr data-lg="{{ t.league }}"><td class="l" data-v="{{ t.team }}"><button type="button" data-team="{{ t.team }}">{{ t.team }}</button></td><td class="l muted">{{ names[t.league][0] }}</td>
-      <td class="num">{{ t.n }}</td><td class="num">{{ t.k }}</td><td class="num" data-v="{{ t.rate if t.n else '' }}"><strong>{{ '%.0f%%'|format(100 * t.rate) if t.n else '-' }}</strong></td>
+      <td class="num">{{ t.n }}</td><td class="num">{{ t.k }}</td><td class="num" data-v="{{ t.rate if t.n else '' }}"><strong>{{ '%.0f%%'|format(100 * t.rate) if t.n else '-' }}</strong></td>{{ last5(t.last) }}
       <td class="num muted" data-v="{{ (t.k_now / t.n_now) if t.n_now else '' }}">{{ t.k_now }} / {{ t.n_now }}</td>
       <td class="num">{{ t.pp }}</td><td class="num">{{ t.ev }}</td>
       <td class="num" data-v="{{ t.at or '' }}">{{ t.at|mmss }}</td><td class="num muted" data-v="{{ t.first_at or '' }}">{{ t.first_at|mmss }}</td>

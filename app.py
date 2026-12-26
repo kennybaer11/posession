@@ -2677,7 +2677,8 @@ def hockey_pulls():
         mine = [r for r in clean if (r["league"], r["team"]) == (t["league"], t["team"])]
         now = [r for r in mine if r["season"] == max(x["season"] for x in rows)]
         stats.append({"team": t["team"], "league": t["league"], **total(mine),
-                      "n_now": len(now), "k_now": sum(r["pulled"] for r in now)})
+                      "n_now": len(now), "k_now": sum(r["pulled"] for r in now),
+                      "last": mine[:5][::-1]})  # the rows come newest first; drawn oldest to newest
     stats.sort(key=lambda t: (-t["k"], t["n"], t["team"]))
     # who plays today and tomorrow in Prague; the teams that pull most come first
     today, next_day, playing = _hockey_today(), None, []
