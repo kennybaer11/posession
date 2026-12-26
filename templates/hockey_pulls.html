@@ -9,7 +9,7 @@
 {%- endmacro %}
 
 {% block content %}
-<style>#today th, #stats th, #teams th, #log th { white-space: normal; vertical-align: bottom; }#today button, #stats button { all: unset; cursor: pointer; font-weight: 700; } #today button:hover, #stats button:hover { text-decoration: underline; } #today button:focus-visible, #stats button:focus-visible { outline: 2px solid currentColor; }</style>
+<style>#today th, #stats th, #teams th, #log th { white-space: normal; vertical-align: bottom; }#today button, #stats button { all: unset; cursor: pointer; font-weight: 700; } #today button:hover, #stats button:hover { text-decoration: underline; } #today button:focus-visible, #stats button:focus-visible { outline: 2px solid currentColor; }.tfilter button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); font-weight: 600; }@media (max-width: 640px) { #today td:nth-child(2) { white-space: normal; min-width: 96px; } #today td, #today th { padding-left: 5px; padding-right: 5px; } }</style>
 {% if not rows %}
 <div class="empty">{{ _("No data yet.") }}</div>
 {% else %}
@@ -22,10 +22,13 @@
   <div class="tile"><div class="v num bad">{{ '%.0f%%'|format(100 * totals.conceded / totals.k) if totals.k else '-' }}</div><div class="k">{{ _("Conceded next") }}<br>{{ totals.conceded }} / {{ totals.k }}</div></div>
 </div>
 
-{% if playing %}
+{% if next_day %}
 <div class="panel">
-  <h2>{% if is_today %}{{ _("Today") }}{% else %}{{ _("No games today, next") }}{% endif %} {{ play_day|dt('%d %b %Y') }} <span class="sub">&mdash; {{ _("Prague time, highest pull rate first") }}</span></h2>
+  <h2>{{ _("Who plays") }} <span class="sub">&mdash; {{ _("Prague time, highest pull rate first") }}</span></h2>
   <div class="tfilter" data-table="today">
+    {% for d in days %}<button type="button" data-day="{{ d }}" aria-pressed="{{ 'true' if d == show_day else 'false' }}">{{ _("Today") if loop.first else _("Tomorrow") }} {{ d|dt('%d %b') }}</button>
+    {% endfor %}
+    <select data-f="day" autocomplete="off" hidden aria-hidden="true">{% for d in days %}<option value="{{ d }}"{{ ' selected' if d == show_day }}>{{ d }}</option>{% endfor %}</select>
     <select data-f="lg" aria-label="{{ _('League') }}"><option value="">{{ _("All leagues") }}</option>{% for l in leagues if l.code in playing|map(attribute='league')|list %}<option value="{{ l.code }}">{{ l.name }}</option>{% endfor %}</select>
     <div class="tsum" aria-live="polite"></div>
   </div>
@@ -38,7 +41,7 @@
     <tbody>
     {% for t in playing %}
     {% set c = t.now %}
-    <tr data-lg="{{ t.league }}"><td class="l num" data-v="{{ t.start.isoformat() }}">{{ t.start.strftime('%H:%M') }}</td>
+    <tr data-lg="{{ t.league }}" data-day="{{ t.start.date() }}"{{ ' hidden' if t.start.date() != show_day }}><td class="l num" data-v="{{ t.start.isoformat() }}">{{ t.start.strftime('%H:%M') }}</td>
       <td class="l" data-v="{{ t.team }}"><button type="button" data-team="{{ t.team }}">{{ t.team }}</button> <span class="muted">{{ _("home") if t.home else _("away") }}</span></td>
       
       <td class="num" data-v="{{ t.rate if t.n else '' }}"><strong>{{ '%.0f%%'|format(100 * t.rate) if t.n else '-' }}</strong></td><td class="num">{{ t.k }} / {{ t.n }}</td>
@@ -181,11 +184,18 @@ document.querySelectorAll('.tfilter[data-table]').forEach(function (bar) {
       if (tr.hidden) return;
       n++; k += d.pulled === '1'; pp += d.how === 'pp'; f += d.first === 'for'; a += d.first === 'against';
     });
-    sum.textContent = bar.dataset.table !== 'log' ? n + ' {{ _("teams") }}'
+    sum.textContent = bar.dataset.table === 'today' && !n ? '{{ _("No games.") }}{% if next_day and next_day > days[1] %} {{ _("Next games") }}: {{ next_day|dt("%d %b %Y") }}{% endif %}'
+      : bar.dataset.table !== 'log' ? n + ' {{ _("teams") }}'
       : n + ' {{ _("situations") }}, {{ _("pulled") }} ' + k + (n ? ' (' + Math.round(100 * k / n) + '%)' : '')
         + ' · {{ _("power play") }} ' + pp + ' · {{ _("scored next") }} ' + f + ' · {{ _("conceded next") }} ' + a;
   }
   sels.forEach(s => s.addEventListener('change', apply));
+  const days = Array.from(bar.querySelectorAll('[data-day]'));
+  days.forEach(b => b.addEventListener('click', function () {
+    days.forEach(x => x.setAttribute('aria-pressed', x === b));
+    bar.querySelector('[data-f="day"]').value = b.dataset.day;
+    apply();
+  }));
   const reset = bar.querySelector('[data-reset]');
   if (reset) reset.addEventListener('click', function () { sels.forEach(s => s.value = ''); apply(); });
   apply();

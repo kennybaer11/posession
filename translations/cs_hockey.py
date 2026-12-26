@@ -68,7 +68,7 @@ CS = {
     "Goalie pulls": "Odvolání gólmana",
     "Goalie pulls at three goals down": "Odvolání gólmana při ztrátě tří gólů",
     "Today": "Dnes",
-    "No games today, next": "Dnes se nehraje, příště",
+    "Tomorrow": "Zítra", "Who plays": "Kdo hraje", "No games.": "Nehraje se.", "Next games": "Další zápasy",
     "Prague time, highest pull rate first": "pražský čas, nejvyšší podíl odvolání první",
     "Time": "Čas",
     "By team": "Podle týmu",

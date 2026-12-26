@@ -2679,24 +2679,25 @@ def hockey_pulls():
         stats.append({"team": t["team"], "league": t["league"], **total(mine),
                       "n_now": len(now), "k_now": sum(r["pulled"] for r in now)})
     stats.sort(key=lambda t: (-t["k"], t["n"], t["team"]))
-    # who plays today in Prague, or on the next day with games; the teams that pull most come first
-    today, play_day, playing = _hockey_today(), None, []
+    # who plays today and tomorrow in Prague; the teams that pull most come first
+    today, next_day, playing = _hockey_today(), None, []
+    days = [today, today + timedelta(1)]
     if one("SELECT to_regclass('hockey.pull_game') AS a")["a"]:
         coming = [dict(g) for g in query("""SELECT league, home, away, start AT TIME ZONE 'Europe/Prague' AS start
                                              FROM hockey.pull_game ORDER BY start""")]
-        play_day = min((g["start"].date() for g in coming if g["start"].date() >= today), default=None)
+        next_day = min((g["start"].date() for g in coming if g["start"].date() >= today), default=None)
         by_team = {(t["league"], t["team"]): t for t in teams}
         records = {(t["league"], t["team"]): t for t in stats}
         for g in coming:
-            if g["start"].date() == play_day:
+            if g["start"].date() in days:
                 for team, opp, home in ((g["home"], g["away"], True), (g["away"], g["home"], False)):
                     k = (g["league"], team)
                     if k in by_team:
                         playing.append({"start": g["start"], "opp": opp, "home": home,
                                         "now": by_team[k], **records[k]})
         playing.sort(key=lambda t: (-1 if t["rate"] is None else t["rate"], t["now"]["p"], t["n"]), reverse=True)
-    return render_template("hockey_pulls.html", rows=clean, playing=playing, play_day=play_day,
-                           is_today=play_day == today, teams=teams, stats=stats, leagues=leagues, totals=total(clean),
+    return render_template("hockey_pulls.html", rows=clean, playing=playing, days=days, next_day=next_day,
+                           show_day=days[1] if next_day == days[1] else today, teams=teams, stats=stats, leagues=leagues, totals=total(clean),
                            names=HOCKEY_LEAGUES, late=len(rows) - len(clean),
                            data_start=f"{min((r["season"] for r in rows), default=0)}-10-01",
                            season_start=f"{max((r["season"] for r in rows), default=0)}-08-15",
