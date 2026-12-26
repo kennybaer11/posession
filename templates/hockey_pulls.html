@@ -9,7 +9,7 @@
 {%- endmacro %}
 
 {% block content %}
-<style>#stats th, #teams th, #log th { white-space: normal; vertical-align: bottom; }#stats button { all: unset; cursor: pointer; font-weight: 700; } #stats button:hover { text-decoration: underline; } #stats button:focus-visible { outline: 2px solid currentColor; }</style>
+<style>#today th, #stats th, #teams th, #log th { white-space: normal; vertical-align: bottom; }#today button, #stats button { all: unset; cursor: pointer; font-weight: 700; } #today button:hover, #stats button:hover { text-decoration: underline; } #today button:focus-visible, #stats button:focus-visible { outline: 2px solid currentColor; }</style>
 {% if not rows %}
 <div class="empty">{{ _("No data yet.") }}</div>
 {% else %}
@@ -21,6 +21,36 @@
   <div class="tile"><div class="v num good">{{ '%.0f%%'|format(100 * totals.scored / totals.k) if totals.k else '-' }}</div><div class="k">{{ _("Scored next") }}<br>{{ totals.scored }} / {{ totals.k }}</div></div>
   <div class="tile"><div class="v num bad">{{ '%.0f%%'|format(100 * totals.conceded / totals.k) if totals.k else '-' }}</div><div class="k">{{ _("Conceded next") }}<br>{{ totals.conceded }} / {{ totals.k }}</div></div>
 </div>
+
+{% if playing %}
+<div class="panel">
+  <h2>{% if is_today %}{{ _("Today") }}{% else %}{{ _("No games today, next") }}{% endif %} {{ play_day|dt('%d %b %Y') }} <span class="sub">&mdash; {{ _("Prague time, highest pull rate first") }}</span></h2>
+  <div class="tfilter" data-table="today">
+    <select data-f="lg" aria-label="{{ _('League') }}"><option value="">{{ _("All leagues") }}</option>{% for l in leagues if l.code in playing|map(attribute='league')|list %}<option value="{{ l.code }}">{{ l.name }}</option>{% endfor %}</select>
+    <div class="tsum" aria-live="polite"></div>
+  </div>
+  <div class="tablewrap"><table class="sortable" id="today">
+    <thead><tr><th class="l">{{ _("Time") }}</th><th class="l">{{ _("Team") }}</th>
+      <th title="{{ _('Pulled / situations of the team, all coaches') }}">{{ _("Rate") }}</th><th>{{ _("Team pulled") }}</th>
+      <th title="{{ _('The coach\'s record, drawn towards the league average because the samples are small') }}">{{ _("Chance next time") }}</th><th class="l">{{ _("Opponent") }}</th><th class="l">{{ _("League") }}</th>
+      <th class="l">{{ _("Coach") }}</th><th title="{{ _('Pulled / situations under this coach, at any club in these leagues') }}">{{ _("Coach pulled") }}</th>
+      <th>{{ _("On power play") }}</th><th>{{ _("Typical time") }}</th></tr></thead>
+    <tbody>
+    {% for t in playing %}
+    {% set c = t.now %}
+    <tr data-lg="{{ t.league }}"><td class="l num" data-v="{{ t.start.isoformat() }}">{{ t.start.strftime('%H:%M') }}</td>
+      <td class="l" data-v="{{ t.team }}"><button type="button" data-team="{{ t.team }}">{{ t.team }}</button> <span class="muted">{{ _("home") if t.home else _("away") }}</span></td>
+      
+      <td class="num" data-v="{{ t.rate if t.n else '' }}"><strong>{{ '%.0f%%'|format(100 * t.rate) if t.n else '-' }}</strong></td><td class="num">{{ t.k }} / {{ t.n }}</td>
+      <td class="num" data-v="{{ c.p }}">{{ '%.0f%%'|format(100 * c.p) }}</td><td class="l">{{ t.opp }}</td><td class="l muted">{{ names[t.league][0] }}</td>
+      <td class="l">{{ c.coach }}{% if c.prev and c.since and c.since.isoformat() >= season_start %} <span class="chip wa">{{ _("new") }}</span>{% endif %}</td>
+      <td class="num" data-v="{{ (c.k / c.n) if c.n else '' }}">{{ c.k }} / {{ c.n }}</td>
+      <td class="num">{{ t.pp if t.k else '-' }}</td><td class="num" data-v="{{ t.at or '' }}">{{ t.at|mmss }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
 
 <div class="panel">
   <h2>{{ _("By team") }} <span class="sub">&mdash; {{ _("both seasons, click a team to see its games") }}</span></h2>
@@ -160,7 +190,7 @@ document.querySelectorAll('.tfilter[data-table]').forEach(function (bar) {
   if (reset) reset.addEventListener('click', function () { sels.forEach(s => s.value = ''); apply(); });
   apply();
 });
-document.querySelectorAll('#stats button').forEach(b => b.addEventListener('click', function () {
+document.querySelectorAll('#today button, #stats button').forEach(b => b.addEventListener('click', function () {
   const bar = document.querySelector('.tfilter[data-table="log"]');
   bar.querySelectorAll('select').forEach(s => s.value = s.dataset.f === 'team' ? b.dataset.team : '');
   bar.querySelector('select').dispatchEvent(new Event('change'));

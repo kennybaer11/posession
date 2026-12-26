@@ -67,6 +67,10 @@ CS = {
     # goalie pulls (hockey_pulls.html)
     "Goalie pulls": "Odvolání gólmana",
     "Goalie pulls at three goals down": "Odvolání gólmana při ztrátě tří gólů",
+    "Today": "Dnes",
+    "No games today, next": "Dnes se nehraje, příště",
+    "Prague time, highest pull rate first": "pražský čas, nejvyšší podíl odvolání první",
+    "Time": "Čas",
     "By team": "Podle týmu",
     "both seasons, click a team to see its games": "obě sezony, kliknutím na tým zobrazíte jeho zápasy",
     "This season": "Tato sezona",
