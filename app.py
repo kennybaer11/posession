@@ -2697,12 +2697,18 @@ def hockey_pulls():
                         playing.append({"start": g["start"], "opp": opp, "home": home,
                                         "now": by_team[k], **records[k]})
         playing.sort(key=lambda t: (-1 if t["rate"] is None else t["rate"], t["now"]["p"], t["n"]), reverse=True)
+    # the goalie is out with about 5, 4, 3 minutes left (half a minute either way): does anybody score?
+    out = []
+    for m in (5, 4, 3):
+        x = [r for r in clean if r["pulled"] and 60 * m - 30 <= 3600 - r["at"] < 60 * m + 30]
+        out.append({"min": m, "n": len(x), "goal": sum(r["first"] is not None for r in x),
+                    "own": sum(r["gf"] > 0 for r in x), "opp": sum(r["ga"] > 0 for r in x)})
     # three down with 5, 4, 3 minutes left: how often they pulled and somebody scored after that
     clock = {}
     if one("SELECT to_regclass('hockey.pull_clock') AS a")["a"]:
         for r in query("SELECT * FROM hockey.pull_clock"):
             clock.setdefault(r["league"], {})[r["minutes"]] = dict(r)
-    return render_template("hockey_pulls.html", rows=clean, clock=clock, playing=playing, days=days, next_day=next_day,
+    return render_template("hockey_pulls.html", rows=clean, clock=clock, out=out, playing=playing, days=days, next_day=next_day,
                            show_day=days[1] if next_day == days[1] else today, teams=teams, stats=stats, leagues=leagues, totals=total(clean),
                            names=HOCKEY_LEAGUES, late=len(rows) - len(clean),
                            data_start=f"{max((r["season"] for r in rows), default=1) - 1}-10-01",
