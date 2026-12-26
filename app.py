@@ -2657,6 +2657,14 @@ def hockey_pulls():
         teams = [dict(r) for r in query("""SELECT *, chance::float AS p FROM hockey.pull_team
                                             ORDER BY chance DESC, n DESC, team""")]
     clean = [r for r in rows if not r["late"]]
+    # "new": he took over after the team's last pull, so that pull was another coach's decision
+    last_pull = {}
+    for r in clean:  # newest first
+        if r["pulled"]:
+            last_pull.setdefault((r["league"], r["team"]), r)
+    for t in teams:
+        r = last_pull.get((t["league"], t["team"]))
+        t["new"] = r if r and t["since"] and r["day"] < t["since"] else None
 
     def total(x):
         p = [r for r in x if r["pulled"]]
@@ -2713,7 +2721,6 @@ def hockey_pulls():
                            names=HOCKEY_LEAGUES, late=len(rows) - len(clean),
                            data_start=f"{max((r["season"] for r in rows), default=1) - 1}-10-01",
                            seasons=sorted({r["season"] for r in rows}),
-                           season_start=f"{max((r["season"] for r in rows), default=0)}-08-15",
                            updated=max((t["updated"] for t in teams), default=None))
 
 

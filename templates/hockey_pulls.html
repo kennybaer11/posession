@@ -78,7 +78,7 @@
       <td class="num" data-v="{{ t.rate if t.n else '' }}"><strong>{{ '%.0f%%'|format(100 * t.rate) if t.n else '-' }}</strong></td>{{ last5(t.last) }}<td class="num">{{ t.k }} / {{ t.n }}</td>
       <td class="num" data-v="{{ c.p }}">{{ '%.0f%%'|format(100 * c.p) }}</td>
       {% for m in (5, 4, 3) %}{% set g = c['pull%d' % m]|default(none) %}<td class="num" data-v="{{ g if g is not none else '' }}">{{ '%.0f%%'|format(100 * g|float) if g is not none else '-' }}</td>{% endfor %}<td class="l">{{ t.opp }}</td><td class="l muted">{{ names[t.league][0] }}</td>
-      <td class="l">{{ c.coach }}{% if c.prev and c.since and c.since.isoformat() >= season_start %} <span class="chip wa">{{ _("new") }}</span>{% endif %}</td><td class="num" data-v="{{ t.at or '' }}">{{ t.at|mmss }}</td></tr>
+      <td class="l">{{ c.coach }}{% if c.new %} <span class="chip wa" title="{{ _('He took over after the team last pulled the goalie') }}: {{ c.new.day|dt('%d %b %Y') }}{{ ', ' ~ c.new.coach if c.new.coach else '' }}">{{ _("new") }}</span>{% endif %}</td><td class="num" data-v="{{ t.at or '' }}">{{ t.at|mmss }}</td></tr>
     {% endfor %}
     </tbody>
   </table></div>
@@ -113,7 +113,7 @@
   <h2>{{ _("Teams and coaches") }} <span class="sub">&mdash; {{ _("will they pull next time?") }}</span></h2>
   <div class="tfilter" data-table="teams">
     <select data-f="lg" aria-label="{{ _('League') }}"><option value="">{{ _("All leagues") }}</option>{% for l in leagues %}<option value="{{ l.code }}">{{ l.name }}</option>{% endfor %}</select>
-    <select data-f="new" aria-label="{{ _('Coach') }}"><option value="">{{ _("All coaches") }}</option><option value="1">{{ _("New coach this season") }}</option></select>
+    <select data-f="new" aria-label="{{ _('Coach') }}"><option value="">{{ _("All coaches") }}</option><option value="1">{{ _("New coach since the last pull") }}</option></select>
     <div class="tsum" aria-live="polite"></div>
   </div>
   <div class="tablewrap"><table class="sortable" id="teams">
@@ -124,11 +124,10 @@
       <th title="{{ _('Pulled / situations of the team, all coaches') }}">{{ _("Team pulled") }}</th></tr></thead>
     <tbody>
     {% for t in teams %}
-    {% set fresh = t.prev and t.since and t.since.isoformat() >= season_start %}
-    <tr data-lg="{{ t.league }}" data-new="{{ 1 if fresh else 0 }}">
+    <tr data-lg="{{ t.league }}" data-new="{{ 1 if t.new else 0 }}">
       <td class="l"><strong>{{ t.team }}</strong></td><td class="l muted">{{ names[t.league][0] }}</td>
       <td class="num" data-v="{{ t.p }}"><strong>{{ '%.0f%%'|format(100 * t.p) }}</strong></td>
-      <td class="l">{{ t.coach }}{% if fresh %} <span class="chip wa">{{ _("new") }}</span>{% endif %}</td>
+      <td class="l">{{ t.coach }}{% if t.new %} <span class="chip wa" title="{{ _('He took over after the team last pulled the goalie') }}: {{ t.new.day|dt('%d %b %Y') }}{{ ', ' ~ t.new.coach if t.new.coach else '' }}">{{ _("new") }}</span>{% endif %}</td>
       <td class="l muted" data-v="{{ t.since }}">{% if t.since.isoformat() < data_start %}{{ _("%(year)s or earlier", year=t.since.year) }}{% else %}{{ t.since|dt('%d %b %Y') }}{% endif %}</td>
       <td class="l muted">{{ t.prev or '' }}</td>
       <td class="num" data-v="{{ (t.k / t.n) if t.n else '' }}">{{ t.k }} / {{ t.n }}</td>
