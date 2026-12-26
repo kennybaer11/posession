@@ -2716,7 +2716,31 @@ def hockey_pulls():
     if one("SELECT to_regclass('hockey.pull_clock') AS a")["a"]:
         for r in query("SELECT * FROM hockey.pull_clock"):
             clock.setdefault(r["league"], {})[r["minutes"]] = dict(r)
-    return render_template("hockey_pulls.html", rows=clean, clock=clock, out=out, playing=playing, days=days, next_day=next_day,
+    # every coach's own record, at whatever club: what to expect when he arrives somewhere
+    coaches, this = {}, max((r["season"] for r in rows), default=0)
+    if one("SELECT to_regclass('hockey.pull_coach') AS a")["a"]:
+        def person(name):
+            return coaches.setdefault(name, {"coach": name, "clubs": [], "games": 0, "n": 0, "k": 0, "pp": 0, "ats": [],
+                                             "scored": 0, "conceded": 0, "now": None, "this": [0, 0], "before": [0, 0]})
+        for r in query("SELECT * FROM hockey.pull_coach ORDER BY season DESC, last_day DESC"):
+            c = person(r["coach"])
+            c["clubs"].append(dict(r))
+            for k in ("games", "n", "k", "pp", "scored", "conceded"):
+                c[k] += r[k]
+            c["ats"] = sorted(c["ats"] + r["ats"])
+            part = c["this" if r["season"] == this else "before"]
+            part[0] += r["k"]
+            part[1] += r["n"]
+        for t in teams:
+            if t["coach"]:
+                c = person(t["coach"])
+                c["now"], t["person"] = t, c
+        for c in coaches.values():
+            c["at"] = c["ats"][len(c["ats"]) // 2] if c["ats"] else None
+            c["moved"] = bool(c["now"]) and any((x["league"], x["team"]) != (c["now"]["league"], c["now"]["team"])
+                                                for x in c["clubs"])
+    coaches = sorted(coaches.values(), key=lambda c: (-c["k"], c["n"], c["coach"]))
+    return render_template("hockey_pulls.html", rows=clean, clock=clock, coaches=coaches, out=out, playing=playing, days=days, next_day=next_day,
                            show_day=days[1] if next_day == days[1] else today, teams=teams, stats=stats, leagues=leagues, totals=total(clean),
                            names=HOCKEY_LEAGUES, late=len(rows) - len(clean),
                            data_start=f"{max((r["season"] for r in rows), default=1) - 1}-10-01",

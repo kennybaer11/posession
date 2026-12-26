@@ -20,7 +20,7 @@
 {%- endmacro %}
 
 {% block content %}
-<style>#today th, #stats th, #teams th, #log th { white-space: normal; vertical-align: bottom; }#today button, #stats button { all: unset; cursor: pointer; font-weight: 700; } #today button:hover, #stats button:hover { text-decoration: underline; } #today button:focus-visible, #stats button:focus-visible { outline: 2px solid currentColor; }.tfilter button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); font-weight: 600; }#today td.l:not(.num) { white-space: normal; } #clock th, #out th { white-space: normal; vertical-align: bottom; } #today td:nth-child(2) { min-width: 96px; } #today td, #today th { padding-left: 5px; padding-right: 5px; }
+<style>#today th, #stats th, #teams th, #log th { white-space: normal; vertical-align: bottom; }#today button, #stats button { all: unset; cursor: pointer; font-weight: 700; } #today button:hover, #stats button:hover { text-decoration: underline; } #today button:focus-visible, #stats button:focus-visible { outline: 2px solid currentColor; }.tfilter button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); font-weight: 600; }#today td.l:not(.num) { white-space: normal; } #teams td.l, #coaches td.l { white-space: normal; } #teams td.l:nth-child(5) { white-space: nowrap; } #teams td, #teams th { padding-left: 5px; padding-right: 5px; } #coaches td.where { font-size: 12px; min-width: 190px; } #coaches th, #teams th, #clock th, #out th { white-space: normal; vertical-align: bottom; } #today td:nth-child(2) { min-width: 96px; } #today td, #today th { padding-left: 5px; padding-right: 5px; }
 .last5 { display: inline-flex; gap: 3px; align-items: flex-end; height: 18px; vertical-align: middle; }
 .last5 i { width: 8px; height: 18px; border-radius: 2px; background: #2e9e5b; } .last5 i.pp { background: #e6b422; } .last5 i.no { height: 8px; background: #d64545; }
 .last5key { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; } .last5key .last5 { margin-left: 8px; } .last5key .last5:first-child { margin-left: 0; }
@@ -120,6 +120,7 @@
     <thead><tr><th class="l">{{ _("Team") }}</th><th class="l">{{ _("League") }}</th>
       <th title="{{ _('The coach\'s record, drawn towards the league average because the samples are small') }}">{{ _("Chance next time") }}</th>
       <th class="l">{{ _("Coach") }}</th><th class="l">{{ _("Since") }}</th><th class="l">{{ _("Coach before") }}</th><th title="{{ _('Pulled / situations under this coach, at any club in these leagues') }}">{{ _("Coach pulled") }}</th>
+      <th title="{{ _('Pulled / situations of this coach in earlier seasons, at any club in these leagues') }}">{{ _("Coach earlier") }}</th>
       <th>{{ _("On power play") }}</th><th>{{ _("Typical time") }}</th><th title="{{ _('Goals with the net empty, for and against') }}">{{ _("Empty-net goals") }}</th>
       <th title="{{ _('Pulled / situations of the team, all coaches') }}">{{ _("Team pulled") }}</th></tr></thead>
     <tbody>
@@ -131,6 +132,7 @@
       <td class="l muted" data-v="{{ t.since }}">{% if t.since.isoformat() < data_start %}{{ _("%(year)s or earlier", year=t.since.year) }}{% else %}{{ t.since|dt('%d %b %Y') }}{% endif %}</td>
       <td class="l muted">{{ t.prev or '' }}</td>
       <td class="num" data-v="{{ (t.k / t.n) if t.n else '' }}">{{ t.k }} / {{ t.n }}</td>
+      {% set b = t.person.before if t.person else [0, 0] %}<td class="num" data-v="{{ (b[0] / b[1]) if b[1] else '' }}">{{ b[0] ~ ' / ' ~ b[1] if b[1] else '-' }}</td>
       <td class="num">{{ t.pp if t.k else '-' }}</td><td class="num" data-v="{{ t.median_at or '' }}">{{ t.median_at|mmss }}</td>
       <td class="num">{% if t.k %}<span class="good">{{ t.gf }}</span> : <span class="bad">{{ t.ga }}</span>{% else %}-{% endif %}</td>
       <td class="num muted" data-v="{{ (t.k_team / t.n_team) if t.n_team else '' }}">{{ t.k_team }} / {{ t.n_team }}</td></tr>
@@ -138,6 +140,35 @@
     </tbody>
   </table></div>
 </div>
+
+{% if coaches %}
+<div class="panel">
+  <h2>{{ _("Every coach") }} <span class="sub">&mdash; {{ _("his own record at all his clubs, what to expect when he takes over a team") }}</span></h2>
+  <div class="tfilter" data-table="coaches">
+    <select data-f="now" aria-label="{{ _('Coach') }}"><option value="1">{{ _("Coaching now") }}</option><option value="">{{ _("All coaches") }}</option></select>
+    <select data-f="moved" aria-label="{{ _('Club') }}"><option value="">{{ _("Any club history") }}</option><option value="1">{{ _("Was at another club") }}</option></select>
+    <select data-f="lg" aria-label="{{ _('League') }}"><option value="">{{ _("All leagues") }}</option>{% for l in leagues %}<option value="{{ l.code }}">{{ l.name }}</option>{% endfor %}</select>
+    <div class="tsum" aria-live="polite"></div>
+  </div>
+  <div class="tablewrap"><table class="sortable" id="coaches">
+    <thead><tr><th class="l">{{ _("Coach") }}</th><th class="l">{{ _("Club now") }}</th><th>{{ _("Games") }}</th><th>{{ _("Pulled") }}</th><th>{{ _("Rate") }}</th>
+      <th>{{ _("This season") }}</th><th>{{ _("Earlier") }}</th><th>{{ _("On power play") }}</th><th>{{ _("Typical time") }}</th>
+      <th>{{ _("Scored next") }}</th><th>{{ _("Conceded next") }}</th><th class="l">{{ _("Where") }}</th></tr></thead>
+    <tbody>
+    {% for c in coaches %}
+    <tr data-now="{{ 1 if c.now else 0 }}" data-moved="{{ 1 if c.moved else 0 }}" data-lg="{{ c.now.league if c.now else c.clubs[0].league }}">
+      <td class="l"><strong>{{ c.coach }}</strong></td><td class="l">{% if c.now %}{{ c.now.team }}{% else %}<span class="muted">-</span>{% endif %}</td>
+      <td class="num">{{ c.games }}</td><td class="num" data-v="{{ c.k }}">{{ c.k }} / {{ c.n }}</td>
+      <td class="num" data-v="{{ (c.k / c.n) if c.n else '' }}"><strong>{{ '%.0f%%'|format(100 * c.k / c.n) if c.n else '-' }}</strong></td>
+      {% for x in (c.this, c.before) %}<td class="num muted" data-v="{{ (x[0] / x[1]) if x[1] else '' }}">{{ x[0] ~ ' / ' ~ x[1] if x[1] else '-' }}</td>{% endfor %}
+      <td class="num">{{ c.pp if c.k else '-' }}</td><td class="num" data-v="{{ c.at or '' }}">{{ c.at|mmss }}</td>
+      <td class="num">{% if c.k %}<span class="good">{{ c.scored }}</span>{% else %}-{% endif %}</td><td class="num">{% if c.k %}<span class="bad">{{ c.conceded }}</span>{% else %}-{% endif %}</td>
+      <td class="l muted where">{% for x in c.clubs %}{{ x.team }} {{ x.season|season }}: {{ x.k }} / {{ x.n }}{% if not loop.last %}<br>{% endif %}{% else %}{{ _("no games in these leagues yet") }}{% endfor %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
 
 <div class="panel">
   <h2>{{ _("Every situation") }} <span class="sub">&mdash; {{ _("newest first") }}</span></h2>
@@ -216,7 +247,7 @@
   from them and the goals; ~ marks an estimate. The Danish report leaves out roughly one pull in six, so the real Danish rate is a little higher.
   The coaches in Finland and Germany come from Wikipedia and the clubs' pages, elsewhere from the game report.{% endtrans %}
   <br><br>{{ _("Pulls from 5, 4, 3 min is the chance that a team three down with that many minutes left pulls the goalie at some point from then on: its coach's record, drawn towards the league. Whether a goal follows is in the first table. Pulled with about 5 minutes left means 4:30 to 5:30.") }}
-  <br><br>{{ _("Only this season counts. Until the end of October last season is added, because there are too few games yet.") }}
+  <br><br>{{ _("Every coach shows all seasons we have, from 2025/26 on, in these seven leagues only. It does not change the chances above.") }} {{ _("Only this season counts. Until the end of October last season is added, because there are too few games yet.") }}
   {% if updated %}<br><br>{{ _("Updated") }} {{ updated|dt('%d %b %Y %H:%M') }} UTC{% endif %}
 </div>
 
@@ -233,6 +264,7 @@ document.querySelectorAll('.tfilter[data-table]').forEach(function (bar) {
       n++; k += d.pulled === '1'; pp += d.how === 'pp'; f += d.first === 'for'; a += d.first === 'against';
     });
     sum.textContent = bar.dataset.table === 'today' && !n ? '{{ _("No games.") }}{% if next_day and next_day > days[1] %} {{ _("Next games") }}: {{ next_day|dt("%d %b %Y") }}{% endif %}'
+      : bar.dataset.table === 'coaches' ? n + ' {{ _("coaches") }}'
       : bar.dataset.table !== 'log' ? n + ' {{ _("teams") }}'
       : n + ' {{ _("situations") }}, {{ _("pulled") }} ' + k + (n ? ' (' + Math.round(100 * k / n) + '%)' : '')
         + ' · {{ _("power play") }} ' + pp + ' · {{ _("scored next") }} ' + f + ' · {{ _("conceded next") }} ' + a;
