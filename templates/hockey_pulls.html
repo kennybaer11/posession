@@ -20,7 +20,7 @@
 {%- endmacro %}
 
 {% block content %}
-<style>#today th, #stats th, #teams th, #log th { white-space: normal; vertical-align: bottom; }#today button, #stats button { all: unset; cursor: pointer; font-weight: 700; } #today button:hover, #stats button:hover { text-decoration: underline; } #today button:focus-visible, #stats button:focus-visible { outline: 2px solid currentColor; }.tfilter button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); font-weight: 600; }#today td.l:not(.num) { white-space: normal; } #today td:nth-child(2) { min-width: 96px; } #today td, #today th { padding-left: 5px; padding-right: 5px; }
+<style>#today th, #stats th, #teams th, #log th { white-space: normal; vertical-align: bottom; }#today button, #stats button { all: unset; cursor: pointer; font-weight: 700; } #today button:hover, #stats button:hover { text-decoration: underline; } #today button:focus-visible, #stats button:focus-visible { outline: 2px solid currentColor; }.tfilter button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); font-weight: 600; }#today td.l:not(.num) { white-space: normal; } #clock th { white-space: normal; vertical-align: bottom; } #today td:nth-child(2) { min-width: 96px; } #today td, #today th { padding-left: 5px; padding-right: 5px; }
 .last5 { display: inline-flex; gap: 3px; align-items: flex-end; height: 18px; vertical-align: middle; }
 .last5 i { width: 8px; height: 18px; border-radius: 2px; background: #2e9e5b; } .last5 i.pp { background: #e6b422; } .last5 i.no { height: 8px; background: #d64545; }
 .last5key { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; } .last5key .last5 { margin-left: 8px; } .last5key .last5:first-child { margin-left: 0; }
@@ -51,9 +51,9 @@
   <div class="tablewrap"><table class="sortable" id="today">
     <thead><tr><th class="l">{{ _("Time") }}</th><th class="l">{{ _("Team") }}</th>
       <th title="{{ _('Pulled / situations of the team, all coaches') }}">{{ _("Rate") }}</th><th class="l">{{ _("Last 5") }}</th><th>{{ _("Team pulled") }}</th>
-      <th title="{{ _('The coach\'s record, drawn towards the league average because the samples are small') }}">{{ _("Chance next time") }}</th><th class="l">{{ _("Opponent") }}</th><th class="l">{{ _("League") }}</th>
-      <th class="l">{{ _("Coach") }}</th><th title="{{ _('Pulled / situations under this coach, at any club in these leagues') }}">{{ _("Coach pulled") }}</th>
-      <th>{{ _("On power play") }}</th><th>{{ _("Typical time") }}</th></tr></thead>
+      <th title="{{ _('The coach\'s record, drawn towards the league average because the samples are small') }}">{{ _("Chance next time") }}</th>
+      {% for m in (5, 4, 3) %}<th title="{{ _('If they trail by three with this much time left: they pull the goalie and then either team scores') }}">{{ _("Pull + goal") }} {{ m }} min</th>{% endfor %}<th class="l">{{ _("Opponent") }}</th><th class="l">{{ _("League") }}</th>
+      <th class="l">{{ _("Coach") }}</th><th>{{ _("Typical time") }}</th></tr></thead>
     <tbody>
     {% for t in playing %}
     {% set c = t.now %}
@@ -61,10 +61,9 @@
       <td class="l" data-v="{{ t.team }}"><button type="button" data-team="{{ t.team }}">{{ t.team }}</button> <span class="muted">{{ _("home") if t.home else _("away") }}</span></td>
       
       <td class="num" data-v="{{ t.rate if t.n else '' }}"><strong>{{ '%.0f%%'|format(100 * t.rate) if t.n else '-' }}</strong></td>{{ last5(t.last) }}<td class="num">{{ t.k }} / {{ t.n }}</td>
-      <td class="num" data-v="{{ c.p }}">{{ '%.0f%%'|format(100 * c.p) }}</td><td class="l">{{ t.opp }}</td><td class="l muted">{{ names[t.league][0] }}</td>
-      <td class="l">{{ c.coach }}{% if c.prev and c.since and c.since.isoformat() >= season_start %} <span class="chip wa">{{ _("new") }}</span>{% endif %}</td>
-      <td class="num" data-v="{{ (c.k / c.n) if c.n else '' }}">{{ c.k }} / {{ c.n }}</td>
-      <td class="num">{{ t.pp if t.k else '-' }}</td><td class="num" data-v="{{ t.at or '' }}">{{ t.at|mmss }}</td></tr>
+      <td class="num" data-v="{{ c.p }}">{{ '%.0f%%'|format(100 * c.p) }}</td>
+      {% for m in (5, 4, 3) %}{% set g = c['goal%d' % m]|default(none) %}<td class="num" data-v="{{ g if g is not none else '' }}"{% if g %} title="{{ _('fair odds') }} {{ '%.2f'|format(1 / g|float) }}"{% endif %}>{{ '%.0f%%'|format(100 * g|float) if g is not none else '-' }}</td>{% endfor %}<td class="l">{{ t.opp }}</td><td class="l muted">{{ names[t.league][0] }}</td>
+      <td class="l">{{ c.coach }}{% if c.prev and c.since and c.since.isoformat() >= season_start %} <span class="chip wa">{{ _("new") }}</span>{% endif %}</td><td class="num" data-v="{{ t.at or '' }}">{{ t.at|mmss }}</td></tr>
     {% endfor %}
     </tbody>
   </table></div>
@@ -176,6 +175,22 @@
   </table></div>
 </div>
 
+{% if clock.all %}
+<div class="panel">
+  <h2>{{ _("Three down with 5, 4 and 3 minutes left") }} <span class="sub">&mdash; {{ _("do they pull, and does either team score after that?") }}</span></h2>
+  <div class="tablewrap"><table id="clock">
+    <thead><tr><th class="l">{{ _("League") }}</th><th>{{ _("Minutes left") }}</th><th>{{ _("Situations") }}</th><th>{{ _("Pulled") }}</th><th>{{ _("Pull + goal") }}</th>
+      <th>{{ _("Pull + goal") }} %</th><th>{{ _("Goal after a pull") }}</th><th title="{{ _('Any goal from that minute on, pulled or not') }}">{{ _("Any goal") }}</th></tr></thead>
+    <tbody>
+    {% for code in ['all'] + leagues|map(attribute='code')|list if clock[code] %}{% for m in (5, 4, 3) %}{% set c = clock[code][m] %}
+    <tr><td class="l">{% if loop.first %}<strong>{{ names[code][0] if code != 'all' else _("All leagues") }}</strong>{% endif %}</td><td class="num">{{ m }}</td><td class="num">{{ c.n }}</td><td class="num">{{ c.pulled }}</td><td class="num">{{ c.goal }}</td>
+      <td class="num"><strong>{{ '%.0f%%'|format(100 * c.goal / c.n) if c.n else '-' }}</strong></td><td class="num">{{ '%.0f%%'|format(100 * c.goal / c.pulled) if c.pulled else '-' }}</td><td class="num">{{ '%.0f%%'|format(100 * c.any_goal / c.n) if c.n else '-' }}</td></tr>
+    {% endfor %}{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+
 <div class="note">
   <strong>{{ _("How it is counted.") }}</strong>
   {% trans late=late %}A situation is a team trailing by exactly three goals for at least a minute after 50:00, or pulling its goalie
@@ -186,6 +201,7 @@
   {% trans %}Times come from the official game reports. In Czechia the report gives only the goalie's minutes, so the time is worked out
   from them and the goals; ~ marks an estimate. The Danish report leaves out roughly one pull in six, so the real Danish rate is a little higher.
   The coaches in Finland and Germany come from Wikipedia and the clubs' pages, elsewhere from the game report.{% endtrans %}
+  <br><br>{{ _("Pull + goal is the chance that a team three down with that many minutes left pulls the goalie and either team then scores. For a team it uses its coach's record, drawn towards the league, and how often a goal follows a pull in all leagues together. It is not the chance before the game.") }}
   <br><br>{{ _("Only this season counts. Until the end of October last season is added, because there are too few games yet.") }}
   {% if updated %}<br><br>{{ _("Updated") }} {{ updated|dt('%d %b %Y %H:%M') }} UTC{% endif %}
 </div>

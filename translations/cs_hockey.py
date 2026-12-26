@@ -69,6 +69,14 @@ CS = {
     "Goalie pulls at three goals down": "Odvolání gólmana při ztrátě tří gólů",
     "Today": "Dnes",
     "Last 5": "Posl. 5", "pulled on a power play": "odvolali v přesilovce", "newest on the right": "nejnovější vpravo",
+    "Pull + goal": "Odvolání + gól", "Minutes left": "Zbývá minut", "Goal after a pull": "Gól po odvolání", "Any goal": "Jakýkoli gól", "fair odds": "férový kurz",
+    "Three down with 5, 4 and 3 minutes left": "Ztráta tří gólů 5, 4 a 3 minuty před koncem",
+    "do they pull, and does either team score after that?": "odvolají a padne pak gól na kteroukoli stranu?",
+    "Any goal from that minute on, pulled or not": "Jakýkoli gól od té minuty, s odvoláním i bez",
+    "If they trail by three with this much time left: they pull the goalie and then either team scores":
+        "Když v tu chvíli prohrávají o tři: odvolají gólmana a pak padne gól na kteroukoli stranu",
+    "Pull + goal is the chance that a team three down with that many minutes left pulls the goalie and either team then scores. For a team it uses its coach's record, drawn towards the league, and how often a goal follows a pull in all leagues together. It is not the chance before the game.":
+        "Odvolání + gól je šance, že tým, který v tu chvíli prohrává o tři góly, odvolá gólmana a pak padne gól na kteroukoli stranu. U týmu vychází z bilance trenéra přitažené k lize a z toho, jak často po odvolání padne gól ve všech ligách dohromady. Není to šance před zápasem.",
     "Tomorrow": "Zítra", "Who plays": "Kdo hraje", "No games.": "Nehraje se.", "Next games": "Další zápasy",
     "Prague time, highest pull rate first": "pražský čas, nejvyšší podíl odvolání první",
     "Time": "Čas",
