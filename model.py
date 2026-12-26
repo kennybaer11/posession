@@ -321,7 +321,12 @@ def verdict(results):
 # of about 5,000 CZK is acceptable at 100 CZK per tenth; replaying the record,
 # flat 1,000 CZK bets dipped 6,510 CZK, the advised stakes 1,336. The evidence
 # cap (EVIDENCE_LADDER) still applies on top.
-KELLY_FRACTION = {"PL": 0.5, "LaLiga": 0.5, "BL1": 0.5}
+# Premier League and Bundesliga back to a quarter on 26 Dec 2026 (user's call,
+# at the ~300-line re-check). Information slope b on 313 settled lines: LaLiga
+# 0.94 +- 0.46, Premier League 0.38 +- 0.49, Bundesliga 0.21 +- 0.48 - only
+# LaLiga's range excludes 0. The user now stakes 150 CZK per tenth on a 100,000
+# bank and accepts a drop of about 14,000.
+KELLY_FRACTION = {"PL": 0.25, "LaLiga": 0.5, "BL1": 0.25}
 DEFAULT_KELLY_FRACTION = 0.25
 
 # The smallest edge worth a bet, in probability points over the breakeven.
