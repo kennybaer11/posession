@@ -73,7 +73,9 @@ CS = {
     "Prague time, highest pull rate first": "pražský čas, nejvyšší podíl odvolání první",
     "Time": "Čas",
     "By team": "Podle týmu",
-    "both seasons, click a team to see its games": "obě sezony, kliknutím na tým zobrazíte jeho zápasy",
+    "last season and this one": "minulá a tato sezona", "click a team to see its games": "kliknutím na tým zobrazíte jeho zápasy",
+    "Only this season counts. Until the end of October last season is added, because there are too few games yet.":
+        "Počítá se jen tato sezona. Do konce října se přidává i minulá, protože zápasů je zatím málo.",
     "This season": "Tato sezona",
     "Pulled / situations this season": "Odvolali / situace v této sezoně",
     "power play": "přesilovka", "shorthanded": "oslabení", "even strength": "pět na pět",
@@ -114,9 +116,9 @@ CS = {
     "What happened next": "Co bylo dál", "scored": "dali", "conceded": "dostali",
     "home": "doma", "away": "venku",
     "How it is counted.": "Jak se počítá.",
-    "A situation is a team trailing by exactly three goals for at least a minute after 50:00, or pulling its goalie at three down earlier in the third period. The %(late)s cases where the third goal itself went into the empty net are left out, and so are goalies who left only for a delayed penalty. The chance for next time is the current coach's own record, drawn towards the league average because he usually has only a few such games. A new coach starts near that average.":
+    "A situation is a team trailing by exactly three goals for at least a minute after 50:00, or pulling its goalie at three down earlier in the third period. When the third goal came after 57:00, it counts only if they pulled. The %(late)s cases where the third goal itself went into the empty net are left out, and so are goalies who left only for a delayed penalty. The chance for next time is the current coach's own record, drawn towards the league average because he usually has only a few such games. A new coach starts near that average.":
         "Situace je tým, který po 50:00 aspoň minutu prohrává přesně o tři góly, nebo při ztrátě tří gólů "
-        "odvolá gólmana už dřív ve třetí třetině. Nepočítá se %(late)s případů, kdy třetí gól padl až do "
+        "odvolá gólmana už dřív ve třetí třetině. Když třetí gól padl až po 57:00, počítá se jen tehdy, když gólmana odvolal. Nepočítá se %(late)s případů, kdy třetí gól padl až do "
         "prázdné branky, ani gólman, který odjel jen při odloženém vyloučení. Šance příště je vlastní bilance "
         "současného trenéra přitažená k průměru ligy, protože takových zápasů má obvykle jen pár. Nový trenér "
         "začíná blízko průměru.",

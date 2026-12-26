@@ -72,7 +72,7 @@
 {% endif %}
 
 <div class="panel">
-  <h2>{{ _("By team") }} <span class="sub">&mdash; {{ _("both seasons, click a team to see its games") }}</span></h2>
+  <h2>{{ _("By team") }} <span class="sub">&mdash; {% if seasons|length > 1 %}{{ _("last season and this one") }}{% else %}{{ _("Season") }} {{ seasons[0]|season }}{% endif %}, {{ _("click a team to see its games") }}</span></h2>
   <div class="tfilter" data-table="stats">
     <select data-f="lg" aria-label="{{ _('League') }}"><option value="">{{ _("All leagues") }}</option>{% for l in leagues %}<option value="{{ l.code }}">{{ l.name }}</option>{% endfor %}</select>
     <div class="tsum" aria-live="polite"></div>
@@ -80,13 +80,13 @@
   {{ legend() }}
   <div class="tablewrap"><table class="sortable" id="stats">
     <thead><tr><th class="l">{{ _("Team") }}</th><th class="l">{{ _("League") }}</th><th title="{{ _('Trailed by exactly three after 50:00') }}">{{ _("Situations") }}</th>
-      <th>{{ _("Pulled") }}</th><th>{{ _("Rate") }}</th><th class="l">{{ _("Last 5") }}</th><th title="{{ _('Pulled / situations this season') }}">{{ _("This season") }}</th><th>{{ _("On power play") }}</th><th>{{ _("Even strength") }}</th><th>{{ _("Typical time") }}</th><th>{{ _("Earliest") }}</th>
+      <th>{{ _("Pulled") }}</th><th>{{ _("Rate") }}</th><th class="l">{{ _("Last 5") }}</th>{% if seasons|length > 1 %}<th title="{{ _('Pulled / situations this season') }}">{{ _("This season") }}</th>{% endif %}<th>{{ _("On power play") }}</th><th>{{ _("Even strength") }}</th><th>{{ _("Typical time") }}</th><th>{{ _("Earliest") }}</th>
       <th>{{ _("Scored next") }}</th><th>{{ _("Conceded next") }}</th><th>{{ _("No more goals") }}</th></tr></thead>
     <tbody>
     {% for t in stats %}
     <tr data-lg="{{ t.league }}"><td class="l" data-v="{{ t.team }}"><button type="button" data-team="{{ t.team }}">{{ t.team }}</button></td><td class="l muted">{{ names[t.league][0] }}</td>
       <td class="num">{{ t.n }}</td><td class="num">{{ t.k }}</td><td class="num" data-v="{{ t.rate if t.n else '' }}"><strong>{{ '%.0f%%'|format(100 * t.rate) if t.n else '-' }}</strong></td>{{ last5(t.last) }}
-      <td class="num muted" data-v="{{ (t.k_now / t.n_now) if t.n_now else '' }}">{{ t.k_now }} / {{ t.n_now }}</td>
+      {% if seasons|length > 1 %}<td class="num muted" data-v="{{ (t.k_now / t.n_now) if t.n_now else '' }}">{{ t.k_now }} / {{ t.n_now }}</td>{% endif %}
       <td class="num">{{ t.pp }}</td><td class="num">{{ t.ev }}</td>
       <td class="num" data-v="{{ t.at or '' }}">{{ t.at|mmss }}</td><td class="num muted" data-v="{{ t.first_at or '' }}">{{ t.first_at|mmss }}</td>
       <td class="num good">{{ t.scored }}</td><td class="num bad">{{ t.conceded }}</td><td class="num muted">{{ t.nothing }}</td></tr>
@@ -134,7 +134,7 @@
     <select data-f="coach" aria-label="{{ _('Coach') }}"><option value="">{{ _("All coaches") }}</option>{% for t in rows|map(attribute='coach')|select|unique|sort %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select>
     <select data-f="pulled" aria-label="{{ _('Pulled') }}"><option value="">{{ _("Pulled or not") }}</option><option value="1">{{ _("Pulled") }}</option><option value="0">{{ _("Not pulled") }}</option></select>
     <select data-f="how" aria-label="{{ _('Strength') }}"><option value="">{{ _("Any strength") }}</option><option value="pp">{{ _("power play") }}</option><option value="ev">{{ _("even strength") }}</option><option value="sh">{{ _("shorthanded") }}</option></select>
-    <select data-f="season" aria-label="{{ _('Season') }}"><option value="">{{ _("Both seasons") }}</option>{% for s in rows|map(attribute='season')|unique|sort(reverse=true) %}<option value="{{ s }}">{{ s|season }}</option>{% endfor %}</select>
+    {% if seasons|length > 1 %}<select data-f="season" aria-label="{{ _('Season') }}"><option value="">{{ _("Both seasons") }}</option>{% for s in rows|map(attribute='season')|unique|sort(reverse=true) %}<option value="{{ s }}">{{ s|season }}</option>{% endfor %}</select>{% endif %}
     <button type="button" data-reset>{{ _("Reset") }}</button>
     <div class="tsum" aria-live="polite"></div>
   </div>
@@ -179,13 +179,14 @@
 <div class="note">
   <strong>{{ _("How it is counted.") }}</strong>
   {% trans late=late %}A situation is a team trailing by exactly three goals for at least a minute after 50:00, or pulling its goalie
-  at three down earlier in the third period. The {{ late }} cases where the third goal itself went into the empty net are left out, and
+  at three down earlier in the third period. When the third goal came after 57:00, it counts only if they pulled. The {{ late }} cases where the third goal itself went into the empty net are left out, and
   so are goalies who left only for a delayed penalty. The chance for next time is the current coach's own record, drawn towards the league
   average because he usually has only a few such games. A new coach starts near that average.{% endtrans %}
   <br><br>
   {% trans %}Times come from the official game reports. In Czechia the report gives only the goalie's minutes, so the time is worked out
   from them and the goals; ~ marks an estimate. The Danish report leaves out roughly one pull in six, so the real Danish rate is a little higher.
   The coaches in Finland and Germany come from Wikipedia and the clubs' pages, elsewhere from the game report.{% endtrans %}
+  <br><br>{{ _("Only this season counts. Until the end of October last season is added, because there are too few games yet.") }}
   {% if updated %}<br><br>{{ _("Updated") }} {{ updated|dt('%d %b %Y %H:%M') }} UTC{% endif %}
 </div>
 

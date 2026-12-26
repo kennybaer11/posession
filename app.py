@@ -2671,7 +2671,7 @@ def hockey_pulls():
     leagues = [{"code": c, "name": n, "country": country, "games": games.get(c, 0),
                 **total([r for r in clean if r["league"] == c])}
                for c, (n, country) in HOCKEY_LEAGUES.items() if any(r["league"] == c for r in clean)]
-    # every current team over both seasons, whoever coached it
+    # every current team, whoever coached it (this season; in autumn hokej adds the last one)
     stats = []
     for t in teams:
         mine = [r for r in clean if (r["league"], r["team"]) == (t["league"], t["team"])]
@@ -2700,7 +2700,8 @@ def hockey_pulls():
     return render_template("hockey_pulls.html", rows=clean, playing=playing, days=days, next_day=next_day,
                            show_day=days[1] if next_day == days[1] else today, teams=teams, stats=stats, leagues=leagues, totals=total(clean),
                            names=HOCKEY_LEAGUES, late=len(rows) - len(clean),
-                           data_start=f"{min((r["season"] for r in rows), default=0)}-10-01",
+                           data_start=f"{max((r["season"] for r in rows), default=1) - 1}-10-01",
+                           seasons=sorted({r["season"] for r in rows}),
                            season_start=f"{max((r["season"] for r in rows), default=0)}-08-15",
                            updated=max((t["updated"] for t in teams), default=None))
 
