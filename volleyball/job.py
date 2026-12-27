@@ -13,7 +13,9 @@ unchanged from the PC version that was tested in the browser:
               price at least 8% above the fair odds from the historical tables.
 
 Everything lands in vb.tip, which betken.cz's Volleyball page reads, and each
-run leaves a line in vb.run. OddsPortal shows the bookmakers of the visitor's
+run leaves a line in vb.run. vb.set_price keeps the set prices of every match
+seen, tip or not, with the final score, to test later whether the historical
+tables or the bookmakers' prices predict sets better. OddsPortal shows the bookmakers of the visitor's
 country, so the server being in the Czech Republic is what gives Czech books.
 """
 
@@ -49,6 +51,15 @@ ALTER TABLE vb.tip ADD COLUMN IF NOT EXISTS col integer;   -- AH: which price co
 CREATE TABLE IF NOT EXISTS vb.run (
     at timestamptz NOT NULL DEFAULT now(), scanned integer, with_markets integer,
     new_tips integer, settled integer, log text, err text);
+CREATE TABLE IF NOT EXISTS vb.set_price (
+    event_id text NOT NULL, seen_at timestamptz NOT NULL DEFAULT now(), kickoff timestamptz NOT NULL,
+    league text, match text NOT NULL, beach boolean NOT NULL DEFAULT false, p_home numeric,
+    ml_books jsonb,                       -- [[book, home, away], ...]
+    cs jsonb,                             -- best price per score: {"3:0": 2.1, ...}
+    ah jsonb,                             -- best prices per home set line: {"-1.5": [home, away], ...}
+    sazka jsonb,                          -- SazkaBet's set lines: {"home -1.5": 2.0, ...}
+    score text,                           -- final sets, home:away
+    PRIMARY KEY (event_id, seen_at));
 """
 
 
@@ -115,6 +126,67 @@ def merge(op_tips, sz_tips, cur):
         cur.execute("SELECT event_id, sel FROM vb.tip WHERE event_id = ANY(%s)", (ids,))
         logged = {same_bet({"id": i, "sel": sel}) for i, sel in cur.fetchall()}
     return [t for k, t in best.items() if k not in logged]
+
+
+def save_prices(matches, cur):
+    """One vb.set_price row per match with set prices; returns how many."""
+    n = 0
+    for m in matches:
+        if not (m.get("csPrices") or m.get("ahPrices") or m.get("szPrices")):
+            continue
+        cur.execute("""INSERT INTO vb.set_price (event_id, kickoff, league, match, beach, p_home, ml_books, cs, ah, sazka)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                    (m["id"], m["kickoff"], m.get("league"), m["match"], bool(m.get("beach")), m.get("pH"),
+                     Jsonb(m.get("mlBooks")), Jsonb(m.get("csPrices") or {}), Jsonb(m.get("ahPrices") or {}),
+                     Jsonb(m["szPrices"]) if m.get("szPrices") else None))
+        n += 1
+    return n
+
+
+# Finished matches on a day page: [event id, home, away, home sets, away sets].
+DAY_JS = r"""() => [...document.querySelectorAll('a[href*="/h2h/"][href*="#"]')].map((a) => {
+  const m = a.innerText.match(/^\s*Finished\s+(\d)\s*\n+\s*([^\n]+?)\s*\n+\s*-\s*\n+\s*([^\n]+?)\s*\n+\s*(\d)\s*$/);
+  return m && [a.getAttribute('href').split('#')[1].split(':')[0], m[2], m[3], +m[1], +m[4]];
+}).filter(Boolean)"""
+
+
+def final_score(match, home, away, h, a):
+    """The score in the stored match's home/away order; None if the teams differ
+    or the sets are not a finished match."""
+    if max(h, a) not in (2, 3) or h == a:
+        return None
+    if match == f"{home} - {away}":
+        return f"{h}:{a}"
+    if match == f"{away} - {home}":
+        return f"{a}:{h}"
+    return None
+
+
+def save_scores(page, log):
+    """Yesterday's final scores for vb.set_price, from OddsPortal's one page of
+    yesterday's results (a second for beach) - only when a score is missing."""
+    cur = connect()
+    cur.execute("""SELECT DISTINCT event_id, match, beach FROM vb.set_price
+                    WHERE score IS NULL AND (kickoff AT TIME ZONE 'Europe/Prague')::date
+                          = (now() AT TIME ZONE 'Europe/Prague')::date - 1""")
+    due = cur.fetchall()
+    done = 0
+    for beach, path in ((False, "volleyball"), (True, "beach-volleyball")):
+        want = {i: match for i, match, b in due if b == beach}
+        if not want:
+            continue
+        page.goto(f"https://www.oddsportal.com/{path}/yesterday/", wait_until="domcontentloaded", timeout=90000)
+        page.wait_for_timeout(5000)
+        for i in range(10):
+            page.evaluate(f"window.scrollTo(0, {i * 1500})")
+            page.wait_for_timeout(300)
+        cur = connect()
+        for i, home, away, h, a in page.evaluate(DAY_JS):
+            s = final_score(want[i], home, away, h, a) if i in want else None
+            if s:
+                cur.execute("UPDATE vb.set_price SET score = %s WHERE event_id = %s AND score IS NULL", (s, i))
+                done += 1
+    log.append(f"set prices: {len(due)} scores due, {done} found")
 
 
 def open_start(page):
@@ -216,6 +288,14 @@ def main():
                      t["price"], t["book"], t.get("fair"), t.get("p"), t.get("ev"),
                      Jsonb(t.get("allBooks")), Jsonb(t.get("mlBooks"))))
                 new_tips += cur.rowcount
+
+            # 3. every match's set prices, and yesterday's scores. Extras: a failure
+            # here is logged and never costs the run its tips.
+            try:
+                log.append(f"set prices: {save_prices(res.get('matches') or [], cur)} matches saved")
+                save_scores(page, log)
+            except Exception as e:
+                log.append(f"set prices failed: {str(e).splitlines()[0][:200] if str(e) else type(e).__name__}")
             browser.close()
     except Exception:
         err = traceback.format_exc()[-3000:]

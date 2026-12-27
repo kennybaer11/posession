@@ -155,6 +155,8 @@ def tips(matches, ev_min=0.08, max_price=10.0):
         m, swapped = hit
         paired += 1
         flip = {"home": "away", "away": "home"}
+        # Every SazkaBet set line, tip or not, home view: job.py keeps them in vb.set_price.
+        m["szPrices"] = {f"{flip[s] if swapped else s} {ln:+.1f}": pr for (s, ln), pr in sz["ah"].items()}
         for (side, line), price in sz["ah"].items():
             op_side = flip[side] if swapped else side
             sel = f"{op_side} {line:+.1f}"

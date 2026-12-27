@@ -74,10 +74,11 @@
         if (books.length < MIN_BOOKS) continue;
         // Every priced indoor match, for bookmakers OddsPortal does not show (job.py adds
         // SazkaBet's set handicaps): the fair chance of each handicap, home view.
+        let rec;
         {
           const s0 = books.reduce((s, b) => s + 1 / b[1], 0), a0 = books.reduce((s, b) => s + 1 / b[2], 0);
           const pH0 = s0 / (s0 + a0), fav0 = pH0 >= 0.5, pf0 = fav0 ? pH0 : 1 - pH0;
-          const rec = { id, url: m.h, kickoff: kick.toISOString(), league, match, beach: m.beach, pH: +pH0.toFixed(3), mlBooks: books, ah: null };
+          rec = { id, url: m.h, kickoff: kick.toISOString(), league, match, beach: m.beach, pH: +pH0.toFixed(3), mlBooks: books, ah: null };
           if (!m.beach && pf0 <= TI.pmax) {
             const D0 = interp(TI, pf0), P0 = {};
             for (const [k, v] of Object.entries(D0)) { const [a, b] = k.split(':'); P0[fav0 ? k : b + ':' + a] = v; }
@@ -92,9 +93,12 @@
         const cs = {}; await waitFor(() => { const mm = [...sec().matchAll(/\n(\d:\d)\n\d+\n\t\n\n([\d.]+)/g)]; mm.forEach((x) => (cs[x[1]] = +x[2])); return mm.length; }, 10);
         f.contentWindow.location.hash = '#' + id + ':AH;2';
         const ah = {}; await waitFor(() => { const mm = [...sec().matchAll(/Asian Handicap ([+-]?[\d.]+) Sets\n\d+\n\t\n\n([\d.]+)\n\n\t\n\n([\d.]+)/g)]; mm.forEach((x) => (ah[x[1]] = [+x[2], +x[3]])); return mm.length; }, 10);
+        // The best price per score and per set line, tip or not: job.py keeps them in vb.set_price.
+        rec.csPrices = cs; rec.ahPrices = ah;
         if (!Object.keys(cs).length && !Object.keys(ah).length) continue;
         S.withMarkets++;
         const beach = m.beach || Object.keys(cs).some((k) => k === '2:0' || k === '0:2');
+        rec.beach = beach;
         const T = beach ? TB : TI;
         const sh = books.reduce((s, b) => s + 1 / b[1], 0) / books.length, sa = books.reduce((s, b) => s + 1 / b[2], 0) / books.length;
         const pH = sh / (sh + sa), favH = pH >= 0.5, pf = favH ? pH : 1 - pH;
