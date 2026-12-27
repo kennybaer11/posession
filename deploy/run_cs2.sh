@@ -33,8 +33,18 @@ export DATABASE_URL
 # Results first (only events still on or just finished are read; the very
 # first run here reads every event since 2024, about half an hour, at
 # Liquipedia's pace), then any new team names, then settle what has been played.
-timeout 60m .venv/bin/python collect.py || echo "!! collect.py exited $?"
-timeout 15m .venv/bin/python teams.py || echo "!! teams.py exited $?"
+# Liquipedia is read once a day, on the 07:10 run: it answered this server
+# HTTP 429 in December 2026, when all eight runs a day read it. A refusal ends
+# the day's reading - no teams.py after a failed collect.py.
+if [ "$(date +%H)" = "07" ]; then
+    if timeout 60m .venv/bin/python collect.py; then
+        timeout 15m .venv/bin/python teams.py || echo "!! teams.py exited $?"
+    else
+        echo "!! collect.py exited $? - Liquipedia not read again until tomorrow"
+    fi
+else
+    echo "-- Liquipedia: once a day, on the 07:10 run"
+fi
 timeout 5m .venv/bin/python settle.py || echo "!! settle.py exited $?"
 
 # Betano's round lines are NOT fetched here: Betano refuses this server (HTTP
