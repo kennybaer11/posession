@@ -94,7 +94,7 @@ CS = {
     "Where": "Kde",
     "no games in these leagues yet": "v těchto ligách zatím žádný zápas",
     "coaches": "trenérů",
-    "Every coach shows all seasons we have, from 2025/26 on, in these seven leagues only. The chances above use the coach's last season and this one; everything else counts only this season. Until the end of October last season is added everywhere, because there are too few games yet.": "Každý trenér ukazuje všechny sezony, které máme, od 2025/26, a jen těchto sedm lig. Šance výše berou trenérovu minulou i tuto sezonu, všechno ostatní jen tuto. Do konce října se minulá sezona přidává všude, protože zápasů je zatím málo.",
+    "Every coach shows all seasons we have, from 2025/26 on, in these leagues only. The chances above use the coach's last season and this one; everything else counts only this season. Until the end of October last season is added everywhere, because there are too few games yet.": "Každý trenér ukazuje všechny sezony, které máme, od 2025/26, a jen těchto lig. Šance výše berou trenérovu minulou i tuto sezonu, všechno ostatní jen tuto. Do konce října se minulá sezona přidává všude, protože zápasů je zatím málo.",
     "Tomorrow": "Zítra", "Who plays": "Kdo hraje", "No games.": "Nehraje se.", "Next games": "Další zápasy",
     "Prague time, highest pull rate first": "pražský čas, nejvyšší podíl odvolání první",
     "Time": "Čas",

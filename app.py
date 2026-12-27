@@ -2640,6 +2640,7 @@ def _hockey_page(view):
 # once a day (hockey.pull = one row per situation, hockey.pull_team = the coach now and the chance).
 HOCKEY_LEAGUES = {"fi": ("Liiga", "Finland"), "de": ("DEL", "Germany"), "ch": ("National League", "Switzerland"),
                   "at": ("ICE Hockey League", "Austria"), "se": ("SHL", "Sweden"),
+                  "sa": ("HockeyAllsvenskan", "Sweden"),
                   "dk": ("Metal Ligaen", "Denmark"), "cz": ("Extraliga", "Czechia")}
 
 
