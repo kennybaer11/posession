@@ -129,7 +129,7 @@
       <td class="l"><strong>{{ t.team }}</strong></td><td class="l muted">{{ names[t.league][0] }}</td>
       <td class="num" data-v="{{ t.p }}"><strong>{{ '%.0f%%'|format(100 * t.p) }}</strong></td>
       <td class="l">{{ t.coach }}{% if t.new %} <span class="chip wa" title="{{ _('He took over after the team last pulled the goalie') }}: {{ t.new.day|dt('%d %b %Y') }}{{ ', ' ~ t.new.coach if t.new.coach else '' }}">{{ _("new") }}</span>{% endif %}</td>
-      <td class="l muted" data-v="{{ t.since }}">{% if t.since.isoformat() < data_start %}{{ _("%(year)s or earlier", year=t.since.year) }}{% else %}{{ t.since|dt('%d %b %Y') }}{% endif %}</td>
+      <td class="l muted" data-v="{{ t.since }}">{% if not t.prev or t.since.isoformat() < data_start %}{{ _("%(year)s or earlier", year=t.since.year) }}{% else %}{{ t.since|dt('%d %b %Y') }}{% endif %}</td>
       <td class="l muted">{{ t.prev or '' }}</td>
       <td class="num" data-v="{{ (t.k / t.n) if t.n else '' }}">{{ t.k }} / {{ t.n }}</td>
       {% set b = t.person.before if t.person else [0, 0] %}<td class="num" data-v="{{ (b[0] / b[1]) if b[1] else '' }}">{{ b[0] ~ ' / ' ~ b[1] if b[1] else '-' }}</td>

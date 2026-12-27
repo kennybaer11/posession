@@ -2636,11 +2636,12 @@ def _hockey_page(view):
                            void=void, totals=totals, verdict=call, mine=mine, user=session.get("admin"))
 
 
-# Goalie pulls at three down, seven European leagues: nhlmodel/pulls.py replaces both tables
+# Goalie pulls at three down, European leagues: nhlmodel/pulls.py replaces both tables
 # once a day (hockey.pull = one row per situation, hockey.pull_team = the coach now and the chance).
 HOCKEY_LEAGUES = {"fi": ("Liiga", "Finland"), "de": ("DEL", "Germany"), "ch": ("National League", "Switzerland"),
                   "at": ("ICE Hockey League", "Austria"), "se": ("SHL", "Sweden"),
                   "sa": ("HockeyAllsvenskan", "Sweden"),
+                  "uk": ("Elite League", "United Kingdom"),
                   "dk": ("Metal Ligaen", "Denmark"), "cz": ("Extraliga", "Czechia")}
 
 

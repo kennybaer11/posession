@@ -117,7 +117,7 @@ CS = {
     "Even strength": "Pět na pět", "Typical time": "Obvyklý čas", "Earliest": "Nejdřív",
     "No more goals": "Bez dalšího gólu", "no more goals": "bez dalšího gólu",
     "Finland": "Finsko", "Germany": "Německo", "Switzerland": "Švýcarsko", "Austria": "Rakousko",
-    "Sweden": "Švédsko", "Denmark": "Dánsko", "Czechia": "Česko",
+    "Sweden": "Švédsko", "Denmark": "Dánsko", "Czechia": "Česko", "United Kingdom": "Velká Británie",
     "Teams and coaches": "Týmy a trenéři", "will they pull next time?": "odvolají příště?",
     "All leagues": "Všechny ligy", "All coaches": "Všichni trenéři",
     "New coach since the last pull": "Nový trenér od posledního odvolání",
