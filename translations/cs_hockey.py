@@ -95,6 +95,7 @@ CS = {
     "no games in these leagues yet": "v těchto ligách zatím žádný zápas",
     "coaches": "trenérů",
     "Every coach shows all seasons we have, from 2025/26 on, in these leagues only. The chances above use the coach's last season and this one; everything else counts only this season. Until the end of October last season is added everywhere, because there are too few games yet.": "Každý trenér ukazuje všechny sezony, které máme, od 2025/26, a jen těchto lig. Šance výše berou trenérovu minulou i tuto sezonu, všechno ostatní jen tuto. Do konce října se minulá sezona přidává všude, protože zápasů je zatím málo.",
+    "Coaches": "Trenéři", "Leagues": "Ligy",
     # the live box (_pull_live.html)
     "Playing now": "Právě se hraje", "refreshes by itself, last read": "obnovuje se samo, naposledy načteno", "Minute": "Minuta",
     "Game": "Zápas", "Score": "Skóre", "Goalie": "Gólman", "They pull": "Odvolají",

@@ -20,16 +20,21 @@
 {%- endmacro %}
 
 {% block content %}
-<style>#today th, #stats th, #teams th, #log th { white-space: normal; vertical-align: bottom; }#today button, #stats button { all: unset; cursor: pointer; font-weight: 700; } #today button:hover, #stats button:hover { text-decoration: underline; } #today button:focus-visible, #stats button:focus-visible { outline: 2px solid currentColor; }.tfilter button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); font-weight: 600; }#today td.l:not(.num) { white-space: normal; } #teams td.l, #coaches td.l { white-space: normal; } #teams td.l:nth-child(5) { white-space: nowrap; } #teams td, #teams th { padding-left: 5px; padding-right: 5px; } #coaches td.where { font-size: 12px; min-width: 190px; } #coaches th, #teams th, #clock th, #out th { white-space: normal; vertical-align: bottom; } #today td:nth-child(2) { min-width: 96px; } #today td, #today th { padding-left: 5px; padding-right: 5px; }
+<style>#today th, #stats th, #teams th, #log th { white-space: normal; vertical-align: bottom; }a.tm { color: inherit; font-weight: 700; text-decoration: none; } a.tm:hover { text-decoration: underline; }.tfilter button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); font-weight: 600; }#today td.l:not(.num) { white-space: normal; } #teams td.l, #coaches td.l { white-space: normal; } #teams td.l:nth-child(5) { white-space: nowrap; } #teams td, #teams th { padding-left: 5px; padding-right: 5px; } #coaches td.where { font-size: 12px; min-width: 190px; } #coaches th, #teams th, #clock th, #out th { white-space: normal; vertical-align: bottom; } #today td:nth-child(2) { min-width: 96px; } #today td, #today th { padding-left: 5px; padding-right: 5px; }
 .last5 { display: inline-flex; gap: 3px; align-items: flex-end; height: 18px; vertical-align: middle; }
 .last5 i { width: 8px; height: 18px; border-radius: 2px; background: #2e9e5b; } .last5 i.pp { background: #e6b422; } .last5 i.no { height: 8px; background: #d64545; }
 .last5key { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; } .last5key .last5 { margin-left: 8px; } .last5key .last5:first-child { margin-left: 0; }
 #live td.l { white-space: normal; } #live th { white-space: normal; vertical-align: bottom; } #live tr.alert td { background: color-mix(in srgb, var(--warn) 12%, transparent); } #live tr.out td { background: color-mix(in srgb, var(--good) 16%, transparent); } #live tr.over td { color: var(--muted); } #live td.score { font-size: 16px; font-weight: 700; white-space: nowrap; } #live td.when { white-space: nowrap; } #live th.goalie { min-width: 150px; } #live .chip { white-space: nowrap; }
 </style>
+<div class="leaguetabs">
+  {% for code, label in views %}<a href="{{ url_for('hockey_pulls', view=code) }}" class="{{ 'on' if code == view }}"{% if code == view %} aria-current="page"{% endif %}>{{ _(label) }}</a>
+  {% endfor %}
+</div>
 {% if not rows %}
 <div class="empty">{{ _("No data yet.") }}</div>
 {% else %}
 
+{% if view == 'today' %}
 <div class="tiles" style="margin-bottom:22px">
   <div class="tile"><div class="v num">{{ '%.0f%%'|format(100 * totals.rate) }}</div><div class="k">{{ _("Pulled the goalie") }}<br>{{ totals.k }} / {{ totals.n }} {{ _("situations") }}</div></div>
   <div class="tile"><div class="v num">{{ '%.0f%%'|format(100 * totals.pp / totals.k) if totals.k else '-' }}</div><div class="k">{{ _("of them on a power play") }}<br>{{ totals.pp }} / {{ totals.k }}</div></div>
@@ -76,7 +81,7 @@
     {% for t in playing %}
     {% set c = t.now %}
     <tr data-lg="{{ t.league }}" data-day="{{ t.start.date() }}"{{ ' hidden' if t.start.date() != show_day }}><td class="l num" data-v="{{ t.start.isoformat() }}">{{ t.start.strftime('%H:%M') }}</td>
-      <td class="l" data-v="{{ t.team }}"><button type="button" data-team="{{ t.team }}">{{ t.team }}</button> <span class="muted">{{ _("home") if t.home else _("away") }}</span></td>
+      <td class="l" data-v="{{ t.team }}"><a class="tm" href="{{ url_for('hockey_pulls', view='log', team=t.team) }}">{{ t.team }}</a> <span class="muted">{{ _("home") if t.home else _("away") }}</span></td>
       
       <td class="num" data-v="{{ t.rate if t.n else '' }}"><strong>{{ '%.0f%%'|format(100 * t.rate) if t.n else '-' }}</strong></td>{{ last5(t.last) }}<td class="num">{{ t.k }} / {{ t.n }}</td>
       <td class="num" data-v="{{ c.p }}">{{ '%.0f%%'|format(100 * c.p) }}</td>
@@ -88,6 +93,9 @@
 </div>
 {% endif %}
 
+{% endif %}{# today #}
+
+{% if view == 'teams' %}
 <div class="panel">
   <h2>{{ _("By team") }} <span class="sub">&mdash; {% if seasons|length > 1 %}{{ _("last season and this one") }}{% else %}{{ _("Season") }} {{ seasons[0]|season }}{% endif %}, {{ _("click a team to see its games") }}</span></h2>
   <div class="tfilter" data-table="stats">
@@ -101,7 +109,7 @@
       <th>{{ _("Scored next") }}</th><th>{{ _("Conceded next") }}</th><th>{{ _("No more goals") }}</th></tr></thead>
     <tbody>
     {% for t in stats %}
-    <tr data-lg="{{ t.league }}"><td class="l" data-v="{{ t.team }}"><button type="button" data-team="{{ t.team }}">{{ t.team }}</button></td><td class="l muted">{{ names[t.league][0] }}</td>
+    <tr data-lg="{{ t.league }}"><td class="l" data-v="{{ t.team }}"><a class="tm" href="{{ url_for('hockey_pulls', view='log', team=t.team) }}">{{ t.team }}</a></td><td class="l muted">{{ names[t.league][0] }}</td>
       <td class="num">{{ t.n }}</td><td class="num">{{ t.k }}</td><td class="num" data-v="{{ t.rate if t.n else '' }}"><strong>{{ '%.0f%%'|format(100 * t.rate) if t.n else '-' }}</strong></td>{{ last5(t.last) }}
       {% if seasons|length > 1 %}<td class="num muted" data-v="{{ (t.k_now / t.n_now) if t.n_now else '' }}">{{ t.k_now }} / {{ t.n_now }}</td>{% endif %}
       <td class="num">{{ t.pp }}</td><td class="num">{{ t.ev }}</td>
@@ -111,7 +119,9 @@
     </tbody>
   </table></div>
 </div>
+{% endif %}
 
+{% if view == 'chances' %}
 <div class="panel">
   <h2>{{ _("Teams and coaches") }} <span class="sub">&mdash; {{ _("will they pull next time?") }}</span></h2>
   <div class="tfilter" data-table="teams">
@@ -143,8 +153,9 @@
     </tbody>
   </table></div>
 </div>
+{% endif %}
 
-{% if coaches %}
+{% if view == 'coaches' and coaches %}
 <div class="panel">
   <h2>{{ _("Every coach") }} <span class="sub">&mdash; {{ _("his own record at all his clubs, what to expect when he takes over a team") }}</span></h2>
   <div class="tfilter" data-table="coaches">
@@ -173,11 +184,12 @@
 </div>
 {% endif %}
 
+{% if view == 'log' %}
 <div class="panel">
   <h2>{{ _("Every situation") }} <span class="sub">&mdash; {{ _("newest first") }}</span></h2>
   <div class="tfilter" data-table="log">
     <select data-f="lg" aria-label="{{ _('League') }}"><option value="">{{ _("All leagues") }}</option>{% for l in leagues %}<option value="{{ l.code }}">{{ l.name }}</option>{% endfor %}</select>
-    <select data-f="team" aria-label="{{ _('Team') }}"><option value="">{{ _("All teams") }}</option>{% for t in rows|map(attribute='team')|unique|sort %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select>
+    <select data-f="team" aria-label="{{ _('Team') }}"><option value="">{{ _("All teams") }}</option>{% for t in rows|map(attribute='team')|unique|sort %}<option value="{{ t }}"{{ ' selected' if t == team }}>{{ t }}</option>{% endfor %}</select>
     <select data-f="coach" aria-label="{{ _('Coach') }}"><option value="">{{ _("All coaches") }}</option>{% for t in rows|map(attribute='coach')|select|unique|sort %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select>
     <select data-f="pulled" aria-label="{{ _('Pulled') }}"><option value="">{{ _("Pulled or not") }}</option><option value="1">{{ _("Pulled") }}</option><option value="0">{{ _("Not pulled") }}</option></select>
     <select data-f="how" aria-label="{{ _('Strength') }}"><option value="">{{ _("Any strength") }}</option><option value="pp">{{ _("power play") }}</option><option value="ev">{{ _("even strength") }}</option><option value="sh">{{ _("shorthanded") }}</option></select>
@@ -205,7 +217,9 @@
     </tbody>
   </table></div>
 </div>
+{% endif %}
 
+{% if view == 'leagues' %}
 <div class="panel">
   <h2>{{ _("By league") }}</h2>
   <div class="tablewrap"><table class="sortable">
@@ -222,6 +236,7 @@
     </tbody>
   </table></div>
 </div>
+{% endif %}
 
 {% if clock.all %}
 <div class="panel">
@@ -239,7 +254,8 @@
 </div>
 {% endif %}
 
-<div class="note">
+{% if view == 'leagues' %}
+<div class="note" id="how">
   <strong>{{ _("How it is counted.") }}</strong>
   {% trans late=late %}A situation is a team trailing by exactly three goals for at least a minute after 50:00, or pulling its goalie
   at three down earlier in the third period. When the third goal came after 57:00, it counts only if they pulled. The {{ late }} cases where the third goal itself went into the empty net are left out, and
@@ -251,8 +267,9 @@
   The coaches in Finland and Germany come from Wikipedia and the clubs' pages, elsewhere from the game report.{% endtrans %}
   <br><br>{{ _("Pulls from 5, 4, 3 min is the chance that a team three down with that many minutes left pulls the goalie at some point from then on: its coach's record of last season and this one, drawn towards the league. Whether a goal follows is in the first table. Pulled with about 5 minutes left means 4:30 to 5:30.") }}
   <br><br>{{ _("Every coach shows all seasons we have, from 2025/26 on, in these leagues only. The chances above use the coach's last season and this one; everything else counts only this season. Until the end of October last season is added everywhere, because there are too few games yet.") }}
-  {% if updated %}<br><br>{{ _("Updated") }} {{ updated|dt('%d %b %Y %H:%M') }} UTC{% endif %}
-</div>
+  </div>
+{% endif %}
+<p class="last5key">{% if view != 'leagues' %}<a href="{{ url_for('hockey_pulls', view='leagues') }}#how">{{ _("How it is counted.")[:-1] }}</a>{% endif %}{% if updated %}{{ ' &middot; '|safe if view != 'leagues' }}{{ _("Updated") }} {{ updated|dt('%d %b %Y %H:%M') }} UTC{% endif %}</p>
 
 <script>
 document.querySelectorAll('.tfilter[data-table]').forEach(function (bar) {
@@ -283,6 +300,7 @@ document.querySelectorAll('.tfilter[data-table]').forEach(function (bar) {
   if (reset) reset.addEventListener('click', function () { sels.forEach(s => s.value = ''); apply(); });
   apply();
 });
+{% if view == 'today' %}
 // the games on now: asked again while the page is looked at, rarely when nobody plays
 (function () {
   const box = document.getElementById('live');
@@ -297,13 +315,7 @@ document.querySelectorAll('.tfilter[data-table]').forEach(function (bar) {
   setInterval(again, 2000);
   document.addEventListener('visibilitychange', again);
 })();
-document.querySelectorAll('#today button, #stats button').forEach(b => b.addEventListener('click', function () {
-  const bar = document.querySelector('.tfilter[data-table="log"]');
-  bar.querySelectorAll('select').forEach(s => s.value = s.dataset.f === 'team' ? b.dataset.team : '');
-  bar.querySelector('select').dispatchEvent(new Event('change'));
-  bar.closest('.panel').style.scrollMarginTop = '110px';
-  bar.closest('.panel').scrollIntoView();
-}));
+{% endif %}
 </script>
 {% endif %}
 {% endblock %}

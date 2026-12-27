@@ -2703,10 +2703,18 @@ def hockey_pulls_live():
     return r
 
 
-@app.route("/hockey/pulls")
-def hockey_pulls():
+# one table per address: together they were 16,000 elements, too heavy for a phone
+PULL_VIEWS = (("today", "Today"), ("teams", "Teams"), ("chances", "Chance next time"), ("coaches", "Coaches"),
+              ("log", "Every situation"), ("leagues", "Leagues"))
+
+
+@app.route("/hockey/pulls", defaults={"view": "today"})
+@app.route("/hockey/pulls/<any(teams,chances,coaches,log,leagues):view>")
+def hockey_pulls(view):
     """Which teams empty the net when they trail by three, when, and what happened next."""
-    ready = one("SELECT to_regclass('hockey.pull') AS a, to_regclass('hockey.pull_team') AS b")
+    ready = one("""SELECT to_regclass('hockey.pull') AS a, to_regclass('hockey.pull_team') AS b,
+                          to_regclass('hockey.pull_game') AS game, to_regclass('hockey.pull_clock') AS clock,
+                          to_regclass('hockey.pull_coach') AS coach""")
     rows = teams = []
     if ready["a"] and ready["b"]:
         rows = [dict(r) for r in query("SELECT * FROM hockey.pull ORDER BY day DESC, league, team")]
@@ -2747,7 +2755,7 @@ def hockey_pulls():
     # who plays today and tomorrow in Prague; the teams that pull most come first
     today, next_day, playing = _hockey_today(), None, []
     days = [today, today + timedelta(1)]
-    if one("SELECT to_regclass('hockey.pull_game') AS a")["a"]:
+    if view == "today" and ready["game"]:
         coming = [dict(g) for g in query("""SELECT league, home, away, start AT TIME ZONE 'Europe/Prague' AS start
                                              FROM hockey.pull_game ORDER BY start""")]
         next_day = min((g["start"].date() for g in coming if g["start"].date() >= today), default=None)
@@ -2761,15 +2769,15 @@ def hockey_pulls():
                         playing.append({"start": g["start"], "opp": opp, "home": home,
                                         "now": by_team[k], **records[k]})
         playing.sort(key=lambda t: (-1 if t["rate"] is None else t["rate"], t["now"]["p"], t["n"]), reverse=True)
-    out = _goal_after_pull(clean)
+    out = _goal_after_pull(clean) if view == "today" else []
     # three down with 5, 4, 3 minutes left: how often they pulled and somebody scored after that
     clock = {}
-    if one("SELECT to_regclass('hockey.pull_clock') AS a")["a"]:
+    if view == "leagues" and ready["clock"]:
         for r in query("SELECT * FROM hockey.pull_clock"):
             clock.setdefault(r["league"], {})[r["minutes"]] = dict(r)
     # every coach's own record, at whatever club: what to expect when he arrives somewhere
     coaches, this = {}, max((r["season"] for r in rows), default=0)
-    if one("SELECT to_regclass('hockey.pull_coach') AS a")["a"]:
+    if view in ("chances", "coaches") and ready["coach"]:
         def person(name):
             return coaches.setdefault(name, {"coach": name, "clubs": [], "games": 0, "n": 0, "k": 0, "pp": 0, "ats": [],
                                              "scored": 0, "conceded": 0, "now": None, "this": [0, 0], "before": [0, 0]})
@@ -2791,7 +2799,8 @@ def hockey_pulls():
             c["moved"] = bool(c["now"]) and any((x["league"], x["team"]) != (c["now"]["league"], c["now"]["team"])
                                                 for x in c["clubs"])
     coaches = sorted(coaches.values(), key=lambda c: (-c["k"], c["n"], c["coach"]))
-    return render_template("hockey_pulls.html", rows=clean, clock=clock, coaches=coaches, out=out, live=_pull_live(teams, out), playing=playing, days=days, next_day=next_day,
+    return render_template("hockey_pulls.html", rows=clean, clock=clock, coaches=coaches, out=out, live=_pull_live(teams, out) if view == "today" else None, view=view,
+                           views=PULL_VIEWS, team=request.args.get("team", ""), playing=playing, days=days, next_day=next_day,
                            show_day=days[1] if next_day == days[1] else today, teams=teams, stats=stats, leagues=leagues, totals=total(clean),
                            names=HOCKEY_LEAGUES, late=len(rows) - len(clean),
                            data_start=f"{max((r["season"] for r in rows), default=1) - 1}-10-01",
