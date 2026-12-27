@@ -67,7 +67,7 @@
     {% for d in days %}<button type="button" data-day="{{ d }}" aria-pressed="{{ 'true' if d == show_day else 'false' }}">{{ _("Today") if loop.first else _("Tomorrow") }} {{ d|dt('%d %b') }}</button>
     {% endfor %}
     <select data-f="day" autocomplete="off" hidden aria-hidden="true">{% for d in days %}<option value="{{ d }}"{{ ' selected' if d == show_day }}>{{ d }}</option>{% endfor %}</select>
-    <select data-f="lg" aria-label="{{ _('League') }}"><option value="">{{ _("All leagues") }}</option>{% for l in leagues if l.code in playing|map(attribute='league')|list %}<option value="{{ l.code }}">{{ l.name }}</option>{% endfor %}</select>
+    <select data-f="lg" aria-label="{{ _('League') }}"><option value="">{{ _("All leagues") }}</option>{% for code, l in names.items() if code in playing|map(attribute='league')|list %}<option value="{{ code }}">{{ l[0] }}</option>{% endfor %}</select>
     <div class="tsum" aria-live="polite"></div>
   </div>
   {{ legend() }}

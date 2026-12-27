@@ -2642,7 +2642,13 @@ HOCKEY_LEAGUES = {"fi": ("Liiga", "Finland"), "me": ("Mestis", "Finland"), "de":
                   "at": ("ICE Hockey League", "Austria"), "se": ("SHL", "Sweden"),
                   "sa": ("HockeyAllsvenskan", "Sweden"),
                   "uk": ("Elite League", "United Kingdom"),
-                  "dk": ("Metal Ligaen", "Denmark"), "cz": ("Extraliga", "Czechia")}
+                  "dk": ("Metal Ligaen", "Denmark"), "cz": ("Extraliga", "Czechia"),
+                  "sp": ("Spengler Cup", "Switzerland")}  # only its games; the teams keep the figures of their league
+
+
+def _pull_teams(items):
+    """(league, team) -> item; a team at the Spengler Cup is found under its own league's figures."""
+    return {**{("sp", t["team"]): t for t in items}, **{(t["league"], t["team"]): t for t in items}}
 
 
 def _hockey_today():
@@ -2667,7 +2673,7 @@ def _pull_live(teams, out):
     row = one("SELECT at, games FROM hockey.pull_live")
     if not row or (datetime.now(timezone.utc) - row["at"]).total_seconds() > 300:
         return None
-    by_team = {(t["league"], t["team"]): t for t in teams}
+    by_team = _pull_teams(teams)
     goal = {o["min"]: o["goal"] / o["n"] for o in out if o["goal"]}
     games = []
     for g in row["games"]:
@@ -2759,15 +2765,14 @@ def hockey_pulls(view):
         coming = [dict(g) for g in query("""SELECT league, home, away, start AT TIME ZONE 'Europe/Prague' AS start
                                              FROM hockey.pull_game ORDER BY start""")]
         next_day = min((g["start"].date() for g in coming if g["start"].date() >= today), default=None)
-        by_team = {(t["league"], t["team"]): t for t in teams}
-        records = {(t["league"], t["team"]): t for t in stats}
+        by_team, records = _pull_teams(teams), _pull_teams(stats)
         for g in coming:
             if g["start"].date() in days:
                 for team, opp, home in ((g["home"], g["away"], True), (g["away"], g["home"], False)):
                     k = (g["league"], team)
                     if k in by_team:
                         playing.append({"start": g["start"], "opp": opp, "home": home,
-                                        "now": by_team[k], **records[k]})
+                                        "now": by_team[k], **records[k], "league": g["league"]})
         playing.sort(key=lambda t: (-1 if t["rate"] is None else t["rate"], t["now"]["p"], t["n"]), reverse=True)
     out = _goal_after_pull(clean) if view == "today" else []
     # three down with 5, 4, 3 minutes left: how often they pulled and somebody scored after that
