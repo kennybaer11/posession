@@ -65,8 +65,10 @@
         const j = head.findIndex((x, i) => i > 0 && head[i + 1] === '-' && head[i + 2]);
         if (j < 0) continue;
         const home = head[j], away = head[j + 2];
+        // The breadcrumb may spell a team with other capitals ("Gioia Del Colle").
+        const crumb = (home + ' - ' + away).toLowerCase();
         let k = j - 1;
-        while (k >= 0 && (head[k] === '>' || head[k] === home + ' - ' + away)) k--;
+        while (k >= 0 && (head[k] === '>' || head[k].toLowerCase() === crumb)) k--;
         const league = k >= 0 ? head[k] : '';
         const match = home + ' - ' + away;
         S.scanned++;
