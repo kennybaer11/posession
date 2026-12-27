@@ -22,7 +22,7 @@ from psycopg.rows import dict_row
 from dotenv import load_dotenv
 from functools import wraps
 
-from flask import (Flask, abort, flash, g, redirect, render_template,
+from flask import (Flask, abort, flash, g, make_response, redirect, render_template,
                    request, session, url_for)
 from werkzeug.security import check_password_hash
 
@@ -2638,7 +2638,7 @@ def _hockey_page(view):
 
 # Goalie pulls at three down, European leagues: nhlmodel/pulls.py replaces both tables
 # once a day (hockey.pull = one row per situation, hockey.pull_team = the coach now and the chance).
-HOCKEY_LEAGUES = {"fi": ("Liiga", "Finland"), "de": ("DEL", "Germany"), "ch": ("National League", "Switzerland"),
+HOCKEY_LEAGUES = {"fi": ("Liiga", "Finland"), "me": ("Mestis", "Finland"), "de": ("DEL", "Germany"), "ch": ("National League", "Switzerland"),
                   "at": ("ICE Hockey League", "Austria"), "se": ("SHL", "Sweden"),
                   "sa": ("HockeyAllsvenskan", "Sweden"),
                   "uk": ("Elite League", "United Kingdom"),
@@ -2647,6 +2647,60 @@ HOCKEY_LEAGUES = {"fi": ("Liiga", "Finland"), "de": ("DEL", "Germany"), "ch": ("
 
 def _hockey_today():
     return datetime.now(ZoneInfo("Europe/Prague")).date()
+
+
+def _goal_after_pull(rows):
+    """The goalie is out with about 5, 4, 3 minutes left (half a minute either way): does anybody score?"""
+    out = []
+    for m in (5, 4, 3):
+        x = [r for r in rows if r["pulled"] and 60 * m - 30 <= 3600 - r["at"] < 60 * m + 30]
+        out.append({"min": m, "n": len(x), "goal": sum(r["first"] is not None for r in x),
+                    "own": sum(r["gf"] > 0 for r in x), "opp": sum(r["ga"] > 0 for r in x)})
+    return out
+
+
+def _pull_live(teams, out):
+    """The games being played now (hockey.pull_live, one row that nhlmodel/pulllive.py rewrites every 20 seconds), with
+    the chances for a team that is three down in the third period. None when the reader is not running."""
+    if not one("SELECT to_regclass('hockey.pull_live') AS a")["a"]:
+        return None
+    row = one("SELECT at, games FROM hockey.pull_live")
+    if not row or (datetime.now(timezone.utc) - row["at"]).total_seconds() > 300:
+        return None
+    by_team = {(t["league"], t["team"]): t for t in teams}
+    goal = {o["min"]: o["goal"] / o["n"] for o in out if o["goal"]}
+    games = []
+    for g in row["games"]:
+        g = dict(g, start=datetime.fromisoformat(g["start"]), left=max(0, 3600 - g["clock"]), pull=None, goal=None)
+        behind = "h" if g["h"] < g["a"] else "a" if g["a"] < g["h"] else None
+        g["behind"] = behind
+        g["alert"] = abs(g["h"] - g["a"]) == 3 and g["phase"] == "play" and g["clock"] >= 2400
+        if g["alert"]:
+            # the figures exist for 5, 4 and 3 minutes left; earlier the general chance holds, later there is none
+            m = min(5, max(3, int(g["left"] / 60 + 0.5))) if 150 <= g["left"] < 330 else None
+            t = by_team.get((g["league"], g["home" if behind == "h" else "away"]))
+            if t and not g["net"]:
+                p = t.get(f"pull{m}") if m else t["p"] if g["left"] >= 330 else None
+                g["pull"] = None if p is None else float(p)
+            g["goal"] = goal.get(m)
+        # his pulls while they were behind; the running one is shown on its own
+        g["pulled"] = [a for a, b in g["pulls"][behind] if a != g["net_at"]] if behind else []
+        games.append(g)
+    games.sort(key=lambda g: (not g["net"], not g["alert"], g["phase"] == "end", -g["clock"], g["start"]))
+    return {"at": row["at"].astimezone(ZoneInfo("Europe/Prague")), "games": games}
+
+
+@app.route("/hockey/pulls/live")
+def hockey_pulls_live():
+    """Only the live box; the page asks for it again and again."""
+    ready = one("SELECT to_regclass('hockey.pull') AS a, to_regclass('hockey.pull_team') AS b")
+    live = None
+    if ready["a"] and ready["b"]:
+        live = _pull_live([dict(r) for r in query("SELECT *, chance::float AS p FROM hockey.pull_team")],
+                          _goal_after_pull(query("SELECT * FROM hockey.pull WHERE pulled AND NOT late")))
+    r = make_response(render_template("_pull_live.html", live=live, names=HOCKEY_LEAGUES))
+    r.headers["Cache-Control"] = "no-store"
+    return r
 
 
 @app.route("/hockey/pulls")
@@ -2707,12 +2761,7 @@ def hockey_pulls():
                         playing.append({"start": g["start"], "opp": opp, "home": home,
                                         "now": by_team[k], **records[k]})
         playing.sort(key=lambda t: (-1 if t["rate"] is None else t["rate"], t["now"]["p"], t["n"]), reverse=True)
-    # the goalie is out with about 5, 4, 3 minutes left (half a minute either way): does anybody score?
-    out = []
-    for m in (5, 4, 3):
-        x = [r for r in clean if r["pulled"] and 60 * m - 30 <= 3600 - r["at"] < 60 * m + 30]
-        out.append({"min": m, "n": len(x), "goal": sum(r["first"] is not None for r in x),
-                    "own": sum(r["gf"] > 0 for r in x), "opp": sum(r["ga"] > 0 for r in x)})
+    out = _goal_after_pull(clean)
     # three down with 5, 4, 3 minutes left: how often they pulled and somebody scored after that
     clock = {}
     if one("SELECT to_regclass('hockey.pull_clock') AS a")["a"]:
@@ -2742,7 +2791,7 @@ def hockey_pulls():
             c["moved"] = bool(c["now"]) and any((x["league"], x["team"]) != (c["now"]["league"], c["now"]["team"])
                                                 for x in c["clubs"])
     coaches = sorted(coaches.values(), key=lambda c: (-c["k"], c["n"], c["coach"]))
-    return render_template("hockey_pulls.html", rows=clean, clock=clock, coaches=coaches, out=out, playing=playing, days=days, next_day=next_day,
+    return render_template("hockey_pulls.html", rows=clean, clock=clock, coaches=coaches, out=out, live=_pull_live(teams, out), playing=playing, days=days, next_day=next_day,
                            show_day=days[1] if next_day == days[1] else today, teams=teams, stats=stats, leagues=leagues, totals=total(clean),
                            names=HOCKEY_LEAGUES, late=len(rows) - len(clean),
                            data_start=f"{max((r["season"] for r in rows), default=1) - 1}-10-01",

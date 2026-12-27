@@ -95,6 +95,16 @@ CS = {
     "no games in these leagues yet": "v těchto ligách zatím žádný zápas",
     "coaches": "trenérů",
     "Every coach shows all seasons we have, from 2025/26 on, in these leagues only. The chances above use the coach's last season and this one; everything else counts only this season. Until the end of October last season is added everywhere, because there are too few games yet.": "Každý trenér ukazuje všechny sezony, které máme, od 2025/26, a jen těchto lig. Šance výše berou trenérovu minulou i tuto sezonu, všechno ostatní jen tuto. Do konce října se minulá sezona přidává všude, protože zápasů je zatím málo.",
+    # the live box (_pull_live.html)
+    "Playing now": "Právě se hraje", "refreshes by itself, last read": "obnovuje se samo, naposledy načteno", "Minute": "Minuta",
+    "Game": "Zápas", "Score": "Skóre", "Goalie": "Gólman", "They pull": "Odvolají",
+    "The team trails by three: chance that it pulls the goalie before the end": "Tým prohrává o tři: šance, že do konce odvolá gólmana",
+    "Chance of a goal once pulled": "Šance na gól po odvolání",
+    "With the goalie out and this much time left: a goal by either team": "Když je gólman venku a zbývá tolik času: gól na kteroukoli stranu",
+    "ended": "konec", "shoot-out": "nájezdy", "after period %(n)s": "po %(n)s. třetině", "before overtime": "před prodloužením", "overtime": "prodloužení",
+    "goalie out": "gólman venku", "since": "od", "three down": "ztráta tří gólů", "under 2:30 left": "zbývá méně než 2:30",
+    "A row lights up when a team trails by three in the third period, and turns green while its goalie is out. ~ is an estimated minute: Germany and Britain report only the time of each event. In Czechia a pull is only known from the commentary, which misses about one in three. The bookmaker may know sooner than this page.":
+        "Řádek se zvýrazní, když tým ve třetí třetině prohrává o tři góly, a zezelená, dokud je gólman venku. ~ je odhad minuty: Německo a Británie hlásí jen čas jednotlivých událostí. V Česku se odvolání pozná jen z komentáře, který zhruba každé třetí nezmíní. Sázkovka to může vědět dřív než tato stránka.",
     "Tomorrow": "Zítra", "Who plays": "Kdo hraje", "No games.": "Nehraje se.", "Next games": "Další zápasy",
     "Prague time, highest pull rate first": "pražský čas, nejvyšší podíl odvolání první",
     "Time": "Čas",

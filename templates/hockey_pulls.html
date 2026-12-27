@@ -24,6 +24,7 @@
 .last5 { display: inline-flex; gap: 3px; align-items: flex-end; height: 18px; vertical-align: middle; }
 .last5 i { width: 8px; height: 18px; border-radius: 2px; background: #2e9e5b; } .last5 i.pp { background: #e6b422; } .last5 i.no { height: 8px; background: #d64545; }
 .last5key { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; } .last5key .last5 { margin-left: 8px; } .last5key .last5:first-child { margin-left: 0; }
+#live td.l { white-space: normal; } #live th { white-space: normal; vertical-align: bottom; } #live tr.alert td { background: color-mix(in srgb, var(--warn) 12%, transparent); } #live tr.out td { background: color-mix(in srgb, var(--good) 16%, transparent); } #live tr.over td { color: var(--muted); } #live td.score { font-size: 16px; font-weight: 700; white-space: nowrap; } #live td.when { white-space: nowrap; } #live th.goalie { min-width: 150px; } #live .chip { white-space: nowrap; }
 </style>
 {% if not rows %}
 <div class="empty">{{ _("No data yet.") }}</div>
@@ -51,6 +52,8 @@
   </table></div>
 </div>
 {% endif %}
+
+<div id="live">{% include "_pull_live.html" %}</div>
 
 {% if next_day %}
 <div class="panel">
@@ -280,6 +283,20 @@ document.querySelectorAll('.tfilter[data-table]').forEach(function (bar) {
   if (reset) reset.addEventListener('click', function () { sels.forEach(s => s.value = ''); apply(); });
   apply();
 });
+// the games on now: asked again while the page is looked at, rarely when nobody plays
+(function () {
+  const box = document.getElementById('live');
+  let last = Date.now(), busy = false;
+  function again() {
+    const wait = box.querySelector('table') ? 20000 : 120000;
+    if (document.hidden || busy || Date.now() - last < wait) return;
+    busy = true;
+    fetch('{{ url_for("hockey_pulls_live") }}').then(r => r.ok ? r.text() : Promise.reject())
+      .then(t => { box.innerHTML = t; }).catch(() => {}).finally(() => { last = Date.now(); busy = false; });
+  }
+  setInterval(again, 2000);
+  document.addEventListener('visibilitychange', again);
+})();
 document.querySelectorAll('#today button, #stats button').forEach(b => b.addEventListener('click', function () {
   const bar = document.querySelector('.tfilter[data-table="log"]');
   bar.querySelectorAll('select').forEach(s => s.value = s.dataset.f === 'team' ? b.dataset.team : '');

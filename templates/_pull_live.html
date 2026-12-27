@@ -1,0 +1,27 @@
+{# the games being played now; also fetched alone every 20 seconds (hockey_pulls_live) #}
+{% if live and live.games %}
+<div class="panel">
+  <h2>{{ _("Playing now") }} <span class="sub">&mdash; {{ _("refreshes by itself, last read") }} {{ live.at.strftime('%H:%M:%S') }}</span></h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th class="l">{{ _("Minute") }}</th><th class="l">{{ _("Game") }}</th><th>{{ _("Score") }}</th><th class="l goalie">{{ _("Goalie") }}</th>
+      <th title="{{ _('The team trails by three: chance that it pulls the goalie before the end') }}">{{ _("They pull") }}</th>
+      <th title="{{ _('With the goalie out and this much time left: a goal by either team') }}">{{ _("Chance of a goal once pulled") }}</th><th title="{{ _('1 / chance, without a bookmaker margin') }}">{{ _("Fair odds") }}</th><th class="l">{{ _("League") }}</th></tr></thead>
+    <tbody>
+    {% for g in live.games %}
+    {% set team = {'h': g.home, 'a': g.away} %}
+    <tr class="{{ 'out' if g.net else 'alert' if g.alert else 'over' if g.phase == 'end' }}">
+      <td class="l num when">{% if g.phase == 'end' %}{{ _("ended") }}{% elif g.phase == 'so' %}{{ _("shoot-out") }}{% elif g.phase == 'break' %}{{ _("after period %(n)s", n=g.period) if g.clock < 3600 else _("before overtime") }}{% else %}<strong>{{ '~' if g.approx }}{{ g.clock|mmss }}</strong>{% if g.phase == 'ot' %} {{ _("overtime") }}{% endif %}{% endif %}</td>
+      <td class="l">{% if g.behind == 'h' and g.alert %}<strong>{{ g.home }}</strong>{% else %}{{ g.home }}{% endif %} &ndash; {% if g.behind == 'a' and g.alert %}<strong>{{ g.away }}</strong>{% else %}{{ g.away }}{% endif %}</td>
+      <td class="num score">{{ g.h }}:{{ g.a }}</td>
+      <td class="l">{% if g.net %}<span class="chip ok">{{ _("goalie out") }}</span>{% if g.net != g.behind %} {{ team[g.net] }}{% endif %} {{ _("since") }} {{ '~' if g.net_approx }}{{ g.net_at|mmss }}{% elif g.alert %}<span class="chip wa">{{ _("three down") }}</span>{% if g.left < 150 %} <span class="muted">{{ _("under 2:30 left") }}</span>{% endif %}{% endif %}
+        {%- if g.pulled %}{{ ',' if g.net or (g.alert and g.left < 150) }} <span class="muted">{{ _("pulled") }} {% for a in g.pulled %}{{ '~' if g.net_approx }}{{ a|mmss }}{{ ', ' if not loop.last }}{% endfor %}</span>{% endif %}</td>
+      <td class="num">{% if g.pull is not none %}<strong>{{ '%.0f%%'|format(100 * g.pull) }}</strong>{% else %}<span class="muted">-</span>{% endif %}</td>
+      <td class="num">{% if g.goal %}<strong>{{ '%.0f%%'|format(100 * g.goal) }}</strong>{% else %}<span class="muted">-</span>{% endif %}</td>
+      <td class="num">{% if g.goal %}<strong>{{ '%.2f'|format(1 / g.goal) }}</strong>{% else %}<span class="muted">-</span>{% endif %}</td>
+      <td class="l muted">{{ names[g.league][0] }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="last5key" style="margin:8px 0 0">{{ _("A row lights up when a team trails by three in the third period, and turns green while its goalie is out. ~ is an estimated minute: Germany and Britain report only the time of each event. In Czechia a pull is only known from the commentary, which misses about one in three. The bookmaker may know sooner than this page.") }}</div>
+</div>
+{% endif %}
