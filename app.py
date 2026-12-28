@@ -2720,7 +2720,7 @@ def hockey_pulls(view):
     """Which teams empty the net when they trail by three, when, and what happened next."""
     ready = one("""SELECT to_regclass('hockey.pull') AS a, to_regclass('hockey.pull_team') AS b,
                           to_regclass('hockey.pull_game') AS game, to_regclass('hockey.pull_clock') AS clock,
-                          to_regclass('hockey.pull_coach') AS coach""")
+                          to_regclass('hockey.pull_coach') AS coach, to_regclass('hockey.pull_proven') AS proven""")
     rows = teams = []
     if ready["a"] and ready["b"]:
         rows = [dict(r) for r in query("SELECT * FROM hockey.pull ORDER BY day DESC, league, team")]
@@ -2780,6 +2780,19 @@ def hockey_pulls(view):
     if view == "leagues" and ready["clock"]:
         for r in query("SELECT * FROM hockey.pull_clock"):
             clock.setdefault(r["league"], {})[r["minutes"]] = dict(r)
+    # Slovakia: only pulls proven by a goal into the empty net, a minimum, so apart from all the rates
+    proven, proven_info = [], None
+    if view == "leagues" and ready["proven"]:
+        proven_info = one("SELECT * FROM hockey.pull_proven_info")
+        by = {}
+        for r in query("SELECT * FROM hockey.pull_proven ORDER BY day DESC, team"):
+            t = by.setdefault(r["team"], {"team": r["team"], "n": 0, "k": 0, "unclear": 0, "pulls": []})
+            t["n"] += 1
+            t["k"] += r["proven"]
+            t["unclear"] += r["unclear"]
+            if r["proven"]:
+                t["pulls"].append(dict(r))
+        proven = sorted(by.values(), key=lambda t: (-t["k"], -t["unclear"], t["n"], t["team"]))
     # every coach's own record, at whatever club: what to expect when he arrives somewhere
     coaches, this = {}, max((r["season"] for r in rows), default=0)
     if view in ("chances", "coaches") and ready["coach"]:
@@ -2804,7 +2817,7 @@ def hockey_pulls(view):
             c["moved"] = bool(c["now"]) and any((x["league"], x["team"]) != (c["now"]["league"], c["now"]["team"])
                                                 for x in c["clubs"])
     coaches = sorted(coaches.values(), key=lambda c: (-c["k"], c["n"], c["coach"]))
-    return render_template("hockey_pulls.html", rows=clean, clock=clock, coaches=coaches, out=out, live=_pull_live(teams, out) if view == "today" else None, view=view,
+    return render_template("hockey_pulls.html", rows=clean, clock=clock, coaches=coaches, out=out, proven=proven, proven_info=proven_info, live=_pull_live(teams, out) if view == "today" else None, view=view,
                            views=PULL_VIEWS, team=request.args.get("team", ""), playing=playing, days=days, next_day=next_day,
                            show_day=days[1] if next_day == days[1] else today, teams=teams, stats=stats, leagues=leagues, totals=total(clean),
                            names=HOCKEY_LEAGUES, late=len(rows) - len(clean),

@@ -254,6 +254,24 @@
 </div>
 {% endif %}
 
+{% if proven and proven_info %}
+<div class="panel">
+  <h2>{{ _("Slovakia: proven pulls only") }} <span class="sub">&mdash; {{ _("a minimum, not a rate") }}</span></h2>
+  <div class="last5key">{% trans k=proven_info.pulled, seen=proven_info.seen %}Slovak reports do not say when a goalie leaves. A pull is seen here only when it ended with a goal into the empty net, so 0 does not mean the team never pulls. In the leagues above the same method sees {{ seen }} of {{ k }} pulls. Slovakia is not part of any other number on these pages.{% endtrans %}</div>
+  <div class="tablewrap"><table class="sortable" id="proven">
+    <thead><tr><th class="l">{{ _("Team") }}</th><th title="{{ _('Trailed by exactly three after 50:00') }}">{{ _("Situations") }}</th><th>{{ _("Proven pulls") }}</th>
+      <th title="{{ _('Somebody scored into the empty net, but perhaps not at three down') }}">{{ _("Unclear") }}</th><th class="l">{{ _("Goal into the empty net") }}</th></tr></thead>
+    <tbody>
+    {% for t in proven %}
+    <tr><td class="l"><strong>{{ t.team }}</strong></td><td class="num">{{ t.n }}</td><td class="num"><strong>{{ t.k }}</strong></td><td class="num muted">{{ t.unclear }}</td>
+      <td class="l">{% for r in t.pulls %}{{ r.at|mmss }} <span class="muted">{{ r.opp }} {{ r.score_for }}:{{ r.score_against }}, {{ r.day|dt('%d %b %Y') }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="last5key" style="margin:8px 0 0">{% trans games=proven_info.games, skipped=proven_info.skipped %}{{ games }} games this season; {{ skipped }} more are left out because the source has no goalie figures for them, most of them from 11 to 22 November.{% endtrans %}</div>
+</div>
+{% endif %}
+
 {% if view == 'leagues' %}
 <div class="note" id="how">
   <strong>{{ _("How it is counted.") }}</strong>

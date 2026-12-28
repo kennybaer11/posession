@@ -123,6 +123,13 @@ CS = {
     "earliest": "nejdřív",
     "Scored next": "Další gól dali", "Conceded next": "Další gól dostali",
     "scored next": "další gól dali", "conceded next": "další gól dostali",
+    "Slovakia: proven pulls only": "Slovensko: jen prokázaná odvolání", "a minimum, not a rate": "minimum, ne podíl",
+    "Slovak reports do not say when a goalie leaves. A pull is seen here only when it ended with a goal into the empty net, so 0 does not mean the team never pulls. In the leagues above the same method sees %(seen)s of %(k)s pulls. Slovakia is not part of any other number on these pages.":
+        "Slovenské zápisy neuvádějí, kdy gólman odjel. Odvolání je tu vidět, jen když skončilo gólem do prázdné branky, takže 0 neznamená, že tým gólmana nikdy neodvolává. V ligách výše tenhle postup zachytí %(seen)s z %(k)s odvolání. Slovensko se do žádných jiných čísel na těchto stránkách nepočítá.",
+    "Proven pulls": "Prokázaná odvolání", "Unclear": "Nejasné", "Goal into the empty net": "Gól do prázdné branky",
+    "Somebody scored into the empty net, but perhaps not at three down": "Do prázdné branky padl gól, ale možná ne při ztrátě tří gólů",
+    "%(games)s games this season; %(skipped)s more are left out because the source has no goalie figures for them, most of them from 11 to 22 November.":
+        "%(games)s zápasů této sezony; dalších %(skipped)s je vynechaných, protože u nich zdroj nemá údaje o gólmanech, většina z 11. až 22. listopadu.",
     "By league": "Podle ligy", "League": "Liga", "Games": "Zápasy", "Situations": "Situace",
     "Trailed by exactly three after 50:00": "Po 50:00 prohrávali přesně o tři",
     "Pulled": "Odvolali", "pulled": "odvolali", "Rate": "Podíl", "On power play": "V přesilovce",
