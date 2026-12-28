@@ -2638,7 +2638,7 @@ def _hockey_page(view):
 
 # Goalie pulls at three down, European leagues: nhlmodel/pulls.py replaces both tables
 # once a day (hockey.pull = one row per situation, hockey.pull_team = the coach now and the chance).
-HOCKEY_LEAGUES = {"fi": ("Liiga", "Finland"), "me": ("Mestis", "Finland"), "de": ("DEL", "Germany"), "ch": ("National League", "Switzerland"),
+HOCKEY_LEAGUES = {"fi": ("Liiga", "Finland"), "me": ("Mestis", "Finland"), "de": ("DEL", "Germany"), "d2": ("DEL2", "Germany"), "ch": ("National League", "Switzerland"),
                   "at": ("ICE Hockey League", "Austria"), "se": ("SHL", "Sweden"),
                   "sa": ("HockeyAllsvenskan", "Sweden"),
                   "uk": ("Elite League", "United Kingdom"),

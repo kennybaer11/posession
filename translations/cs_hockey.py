@@ -158,10 +158,11 @@ CS = {
         "prázdné branky, ani gólman, který odjel jen při odloženém vyloučení. Šance příště je vlastní bilance "
         "současného trenéra za minulou i tuto sezonu přitažená k průměru ligy, protože takových zápasů má obvykle jen pár. Nový trenér "
         "začíná blízko průměru.",
-    "Times come from the official game reports. In Czechia the report gives only the goalie's minutes, so the time is worked out from them and the goals; ~ marks an estimate. The Danish report leaves out roughly one pull in six, so the real Danish rate is a little higher. The coaches in Finland and Germany come from Wikipedia and the clubs' pages, elsewhere from the game report.":
-        "Časy jsou z oficiálních zápisů. V Česku zápis uvádí jen odchytané minuty, čas je proto dopočítaný z "
+    "Times come from the official game reports. In Czechia and the German DEL2 the report gives only the goalie's minutes, so the time is worked out from them and the goals; ~ marks an estimate. The Danish report leaves out roughly one pull in six, so the real Danish rate is a little higher. Tried on leagues whose real times are known, the DEL2 way finds 96 of 100 such pulls, and 4 of 100 it reports are wrong. The coaches in Finland and the DEL come from Wikipedia and the clubs' pages, elsewhere from the game report.":
+        "Časy jsou z oficiálních zápisů. V Česku a v německé DEL2 zápis uvádí jen odchytané minuty, čas je proto dopočítaný z "
         "nich a z gólů; ~ značí odhad. V dánském zápisu chybí zhruba každé šesté odvolání, skutečný dánský "
-        "podíl je tedy o něco vyšší. Trenéři ve Finsku a Německu jsou z Wikipedie a stránek klubů, jinde ze "
+        "podíl je tedy o něco vyšší. Podle zkoušky na ligách se známými časy najde postup pro DEL2 96 ze 100 "
+        "takových odvolání a 4 ze 100 nahlášených jsou omylem. Trenéři ve Finsku a DEL jsou z Wikipedie a stránek klubů, jinde ze "
         "zápisu o utkání.",
     "Updated": "Aktualizováno",
 }
