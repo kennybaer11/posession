@@ -136,7 +136,7 @@ CS = {
     "Even strength": "Pět na pět", "Typical time": "Obvyklý čas", "Earliest": "Nejdřív",
     "No more goals": "Bez dalšího gólu", "no more goals": "bez dalšího gólu",
     "Finland": "Finsko", "Germany": "Německo", "Switzerland": "Švýcarsko", "Austria": "Rakousko",
-    "Sweden": "Švédsko", "Denmark": "Dánsko", "Czechia": "Česko", "United Kingdom": "Velká Británie", "France": "Francie",
+    "Sweden": "Švédsko", "Denmark": "Dánsko", "Czechia": "Česko", "United Kingdom": "Velká Británie", "France": "Francie", "North America": "Severní Amerika", "after midnight": "po půlnoci",
     "Teams and coaches": "Týmy a trenéři", "will they pull next time?": "odvolají příště?",
     "All leagues": "Všechny ligy", "All coaches": "Všichni trenéři",
     "New coach since the last pull": "Nový trenér od posledního odvolání",
@@ -165,11 +165,11 @@ CS = {
         "prázdné branky, ani gólman, který odjel jen při odloženém vyloučení. Šance příště je vlastní bilance "
         "současného trenéra za minulou i tuto sezonu přitažená k průměru ligy, protože takových zápasů má obvykle jen pár. Nový trenér "
         "začíná blízko průměru.",
-    "Times come from the official game reports. In Czechia and the German DEL2 the report gives only the goalie's minutes, so the time is worked out from them and the goals; ~ marks an estimate. The Danish report leaves out roughly one pull in six, so the real Danish rate is a little higher. Tried on leagues whose real times are known, the DEL2 way finds 96 of 100 such pulls, and 4 of 100 it reports are wrong. The coaches in Finland and the DEL come from Wikipedia and the clubs' pages, elsewhere from the game report.":
-        "Časy jsou z oficiálních zápisů. V Česku a v německé DEL2 zápis uvádí jen odchytané minuty, čas je proto dopočítaný z "
+    "Times come from the official game reports. In Czechia, the German DEL2 and the AHL the report gives only the goalie's minutes, so the time is worked out from them and the goals; ~ marks an estimate. The Danish report leaves out roughly one pull in six, so the real Danish rate is a little higher. Tried on leagues whose real times are known, the DEL2 way finds 96 of 100 such pulls and the AHL way 91; 4 of 100 they report are wrong. The coaches in Finland, the DEL, the NHL and the AHL come from Wikipedia and the clubs' pages, elsewhere from the game report.":
+        "Časy jsou z oficiálních zápisů. V Česku, v německé DEL2 a v AHL zápis uvádí jen odchytané minuty, čas je proto dopočítaný z "
         "nich a z gólů; ~ značí odhad. V dánském zápisu chybí zhruba každé šesté odvolání, skutečný dánský "
         "podíl je tedy o něco vyšší. Podle zkoušky na ligách se známými časy najde postup pro DEL2 96 ze 100 "
-        "takových odvolání a 4 ze 100 nahlášených jsou omylem. Trenéři ve Finsku a DEL jsou z Wikipedie a stránek klubů, jinde ze "
+        "takových odvolání a postup pro AHL 91; 4 ze 100 nahlášených jsou omylem. Trenéři ve Finsku, DEL, NHL a AHL jsou z Wikipedie a stránek klubů, jinde ze "
         "zápisu o utkání.",
     "Updated": "Aktualizováno",
 }

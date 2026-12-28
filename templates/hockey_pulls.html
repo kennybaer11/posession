@@ -80,7 +80,7 @@
     <tbody>
     {% for t in playing %}
     {% set c = t.now %}
-    <tr data-lg="{{ t.league }}" data-day="{{ t.start.date() }}"{{ ' hidden' if t.start.date() != show_day }}><td class="l num" data-v="{{ t.start.isoformat() }}">{{ t.start.strftime('%H:%M') }}</td>
+    <tr data-lg="{{ t.league }}" data-day="{{ t.day }}"{{ ' hidden' if t.day != show_day }}><td class="l num" data-v="{{ t.start.isoformat() }}">{{ t.start.strftime('%H:%M') }}{% if t.league in ('nh', 'ah') and t.start.hour < 8 %}<sup class="muted" title="{{ _('after midnight') }}">+1</sup>{% endif %}</td>
       <td class="l" data-v="{{ t.team }}"><a class="tm" href="{{ url_for('hockey_pulls', view='log', team=t.team) }}">{{ t.team }}</a> <span class="muted">{{ _("home") if t.home else _("away") }}</span></td>
       
       <td class="num" data-v="{{ t.rate if t.n else '' }}"><strong>{{ '%.0f%%'|format(100 * t.rate) if t.n else '-' }}</strong></td>{{ last5(t.last) }}<td class="num">{{ t.k }} / {{ t.n }}</td>
@@ -280,10 +280,10 @@
   so are goalies who left only for a delayed penalty. The chance for next time is the current coach's own record of last season and this one, drawn towards the league
   average because he usually has only a few such games. A new coach starts near that average.{% endtrans %}
   <br><br>
-  {% trans %}Times come from the official game reports. In Czechia and the German DEL2 the report gives only the goalie's minutes, so the time is worked out
+  {% trans %}Times come from the official game reports. In Czechia, the German DEL2 and the AHL the report gives only the goalie's minutes, so the time is worked out
   from them and the goals; ~ marks an estimate. The Danish report leaves out roughly one pull in six, so the real Danish rate is a little higher.
-  Tried on leagues whose real times are known, the DEL2 way finds 96 of 100 such pulls, and 4 of 100 it reports are wrong.
-  The coaches in Finland and the DEL come from Wikipedia and the clubs' pages, elsewhere from the game report.{% endtrans %}
+  Tried on leagues whose real times are known, the DEL2 way finds 96 of 100 such pulls and the AHL way 91; 4 of 100 they report are wrong.
+  The coaches in Finland, the DEL, the NHL and the AHL come from Wikipedia and the clubs' pages, elsewhere from the game report.{% endtrans %}
   <br><br>{{ _("Pulls from 5, 4, 3 min is the chance that a team three down with that many minutes left pulls the goalie at some point from then on: its coach's record of last season and this one, drawn towards the league. Whether a goal follows is in the first table. Pulled with about 5 minutes left means 4:30 to 5:30.") }}
   <br><br>{{ _("Every coach shows all seasons we have, from 2025/26 on, in these leagues only. The chances above use the coach's last season and this one; everything else counts only this season. Until the end of October last season is added everywhere, because there are too few games yet.") }}
   </div>

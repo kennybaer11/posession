@@ -2636,13 +2636,14 @@ def _hockey_page(view):
                            void=void, totals=totals, verdict=call, mine=mine, user=session.get("admin"))
 
 
-# Goalie pulls at three down, European leagues: nhlmodel/pulls.py replaces both tables
+# Goalie pulls at three down, European leagues, NHL and AHL: nhlmodel/pulls.py replaces both tables
 # once a day (hockey.pull = one row per situation, hockey.pull_team = the coach now and the chance).
 HOCKEY_LEAGUES = {"fi": ("Liiga", "Finland"), "me": ("Mestis", "Finland"), "de": ("DEL", "Germany"), "d2": ("DEL2", "Germany"), "ch": ("National League", "Switzerland"),
                   "at": ("ICE Hockey League", "Austria"), "se": ("SHL", "Sweden"),
                   "sa": ("HockeyAllsvenskan", "Sweden"),
                   "uk": ("Elite League", "United Kingdom"), "fr": ("Ligue Magnus", "France"),
                   "dk": ("Metal Ligaen", "Denmark"), "cz": ("Extraliga", "Czechia"),
+                  "nh": ("NHL", "North America"), "ah": ("AHL", "North America"),
                   "sp": ("Spengler Cup", "Switzerland")}  # only its games; the teams keep the figures of their league
 
 
@@ -2653,6 +2654,16 @@ def _pull_teams(items):
 
 def _hockey_today():
     return datetime.now(ZoneInfo("Europe/Prague")).date()
+
+
+def _pull_day(g, now=None):
+    """The day a game is listed under. In North America they play after midnight in Prague: such a night belongs to the
+    evening before, and stays "today" until the morning."""
+    now = now or datetime.now(ZoneInfo("Europe/Prague")).replace(tzinfo=None)
+    if g["league"] not in ("nh", "ah"):
+        return g["start"].date()
+    night = timedelta(hours=8)
+    return now.date() + ((g["start"] - night).date() - (now - night).date())
 
 
 def _goal_after_pull(rows):
@@ -2764,14 +2775,16 @@ def hockey_pulls(view):
     if view == "today" and ready["game"]:
         coming = [dict(g) for g in query("""SELECT league, home, away, start AT TIME ZONE 'Europe/Prague' AS start
                                              FROM hockey.pull_game ORDER BY start""")]
-        next_day = min((g["start"].date() for g in coming if g["start"].date() >= today), default=None)
+        for g in coming:
+            g["day"] = _pull_day(g)
+        next_day = min((g["day"] for g in coming if g["day"] >= today), default=None)
         by_team, records = _pull_teams(teams), _pull_teams(stats)
         for g in coming:
-            if g["start"].date() in days:
+            if g["day"] in days:
                 for team, opp, home in ((g["home"], g["away"], True), (g["away"], g["home"], False)):
                     k = (g["league"], team)
                     if k in by_team:
-                        playing.append({"start": g["start"], "opp": opp, "home": home,
+                        playing.append({"start": g["start"], "day": g["day"], "opp": opp, "home": home,
                                         "now": by_team[k], **records[k], "league": g["league"]})
         playing.sort(key=lambda t: (-1 if t["rate"] is None else t["rate"], t["now"]["p"], t["n"]), reverse=True)
     out = _goal_after_pull(clean) if view == "today" else []
