@@ -105,8 +105,8 @@ CS = {
     "With the goalie out and this much time left: a goal by either team": "Když je gólman venku a zbývá tolik času: gól na kteroukoli stranu",
     "ended": "konec", "shoot-out": "nájezdy", "after period %(n)s": "po %(n)s. třetině", "before overtime": "před prodloužením", "overtime": "prodloužení",
     "goalie out": "gólman venku", "since": "od", "three down": "ztráta tří gólů", "under 2:30 left": "zbývá méně než 2:30",
-    "A row lights up when a team trails by three in the third period, and turns green while its goalie is out. With a question mark it may still be only a delayed penalty. ~ is an estimated minute: Germany, Britain and the Spengler Cup report only the time of each event. In Czechia a pull is only known from the commentary, which misses about one in three. The Spengler Cup does not report goalies at all. The bookmaker may know sooner than this page.":
-        "Řádek se zvýrazní, když tým ve třetí třetině prohrává o tři góly, a zezelená, dokud je gólman venku. S otazníkem to zatím může být jen odložený trest. ~ je odhad minuty: Německo, Británie a Spengler Cup hlásí jen čas jednotlivých událostí. V Česku se odvolání pozná jen z komentáře, který zhruba každé třetí nezmíní. Spengler Cup gólmany nehlásí vůbec. Sázkovka to může vědět dřív než tato stránka.",
+    "A row lights up when a team trails by three in the third period, and turns green while its goalie is out. With a question mark it may still be only a delayed penalty. ~ is an estimated minute: the DEL, Britain and the Spengler Cup report only the time of each event. In Czechia a pull is only known from the commentary, which misses about one in three. The Spengler Cup does not report goalies at all. The bookmaker may know sooner than this page.":
+        "Řádek se zvýrazní, když tým ve třetí třetině prohrává o tři góly, a zezelená, dokud je gólman venku. S otazníkem to zatím může být jen odložený trest. ~ je odhad minuty: DEL, Británie a Spengler Cup hlásí jen čas jednotlivých událostí. V Česku se odvolání pozná jen z komentáře, který zhruba každé třetí nezmíní. Spengler Cup gólmany nehlásí vůbec. Sázkovka to může vědět dřív než tato stránka.",
     "Tomorrow": "Zítra", "Who plays": "Kdo hraje", "No games.": "Nehraje se.", "Next games": "Další zápasy",
     "Prague time, highest pull rate first": "pražský čas, nejvyšší podíl odvolání první",
     "Time": "Čas",
@@ -129,7 +129,7 @@ CS = {
     "Even strength": "Pět na pět", "Typical time": "Obvyklý čas", "Earliest": "Nejdřív",
     "No more goals": "Bez dalšího gólu", "no more goals": "bez dalšího gólu",
     "Finland": "Finsko", "Germany": "Německo", "Switzerland": "Švýcarsko", "Austria": "Rakousko",
-    "Sweden": "Švédsko", "Denmark": "Dánsko", "Czechia": "Česko", "United Kingdom": "Velká Británie",
+    "Sweden": "Švédsko", "Denmark": "Dánsko", "Czechia": "Česko", "United Kingdom": "Velká Británie", "France": "Francie",
     "Teams and coaches": "Týmy a trenéři", "will they pull next time?": "odvolají příště?",
     "All leagues": "Všechny ligy", "All coaches": "Všichni trenéři",
     "New coach since the last pull": "Nový trenér od posledního odvolání",

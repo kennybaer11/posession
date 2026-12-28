@@ -2641,7 +2641,7 @@ def _hockey_page(view):
 HOCKEY_LEAGUES = {"fi": ("Liiga", "Finland"), "me": ("Mestis", "Finland"), "de": ("DEL", "Germany"), "d2": ("DEL2", "Germany"), "ch": ("National League", "Switzerland"),
                   "at": ("ICE Hockey League", "Austria"), "se": ("SHL", "Sweden"),
                   "sa": ("HockeyAllsvenskan", "Sweden"),
-                  "uk": ("Elite League", "United Kingdom"),
+                  "uk": ("Elite League", "United Kingdom"), "fr": ("Ligue Magnus", "France"),
                   "dk": ("Metal Ligaen", "Denmark"), "cz": ("Extraliga", "Czechia"),
                   "sp": ("Spengler Cup", "Switzerland")}  # only its games; the teams keep the figures of their league
 
