@@ -17,3 +17,5 @@
 # run_hokej.sh uses that Python and Chromium. To resume: 5 10,16 * * * flock -w 3600 .../vb.lock .../run_vb.sh
 # hokej project: takes over the NHL line-change watch while the laptop is silent - see run_hokej.sh.
 */5 * * * * flock -n /home/app/locks/hokej.lock /home/app/scraper/deploy/run_hokej.sh >> /home/app/logs/hokej.log 2>&1
+# hokej project: the live box of /hockey/pulls, runs all the time - see run_hokej_live.sh.
+*/5 * * * * flock -n /home/app/locks/hokej_live.lock /home/app/scraper/deploy/run_hokej_live.sh >> /home/app/logs/hokej_live.log 2>&1
