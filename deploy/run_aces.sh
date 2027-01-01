@@ -49,15 +49,19 @@ timeout 20m .venv/bin/python odds.py --advise || echo "!! odds.py exited $?"
 # the 5,000 a month the possession scraper does not use.
 WEBSCRAPER_TOKEN="$(.venv/bin/python -c 'from dotenv import dotenv_values; print(dotenv_values("/home/app/scraper/.env").get("WEBSCRAPER_TOKEN") or "")')"
 export WEBSCRAPER_TOKEN
-# Once a day since 19 Dec 2026, on the 09:40 run, reading a day and a half
-# ahead: every three hours it used about half the 5,000 monthly credits, and
-# the possession scraper ran short. Raise it back once the tennis season and
-# Chance's tennis listing are back and credits allow.
-if [ "$(date +%H)" = "09" ]; then
-    timeout 40m .venv/bin/python chance_scrape.py --hours 36 || echo "!! chance_scrape.py exited $?"
-else
-    echo "-- chance_scrape: once a day, on the 09:40 run"
-fi
+# Three times a day since 2 Jan 2027, on the 09:40, 15:40 and 21:40 runs, each
+# reading 13 hours ahead: Chance posts ace lines only a few hours before play,
+# so the single 09:40 run (from 19 Dec 2026) missed evening and night matches.
+# Together that is 39 hours of matches a day against the 36 it read before, so
+# about the same credits plus two listing pages. 13 hours, not 12, so the
+# 21:40 run reaches past the next morning's. Every three hours was too much:
+# it used half the 5,000 monthly credits and the possession scraper ran short.
+case "$(date +%H)" in
+    09|15|21)
+        timeout 40m .venv/bin/python chance_scrape.py --hours 13 || echo "!! chance_scrape.py exited $?" ;;
+    *)
+        echo "-- chance_scrape: only on the 09:40, 15:40 and 21:40 runs" ;;
+esac
 
 # Telegram, same bot and chat as the possession tips: new tennis tips, and the
 # ones whose advice moved before the match started. Credentials come from the
